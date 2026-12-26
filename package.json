@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "start": "node src/server.js",
+    "start": "node src/server.js", "play": "node src/server.js --open",
     "demo": "node tools/build-demo.js",
     "test": "node --test"
   },

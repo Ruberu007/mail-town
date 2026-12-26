@@ -20,6 +20,9 @@ export class BacklogView {
   refresh() { this.selected = this.crowd = this.place = null; this.lookedAt = undefined; this.own(this.data); }
   get sorting() { return this.data.phase === 'counting' || this.data.phase === 'sorting'; }
 
+  /** Another Gmail: nothing of the last one may stay. */
+  reset() { this.data = EMPTY; this.selected = this.place = this.crowd = null; this.most = {}; this.limit = PAGE; this.busy = false; }
+
   async enter() {
     this.active = true; this.lookedAt = undefined; this.draw();
     try { this.take(await this.request('/api/backlog')); } catch (e) { return this.trouble(e); }

@@ -1,47 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, stat, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { GoogleAuth } from '../src/oauth.js';
+import { fakeGoogle, KEY_FILE } from './fake-google.js';
 
-async function setup(reply = { access_token: 'A', refresh_token: 'R', expires_in: 3600, scope: 'https://www.googleapis.com/auth/gmail.readonly' }, status = 200) {
-  const dir = await mkdtemp(join(tmpdir(), 'mt-'));
-  await writeFile(join(dir, 'google-client.json'), JSON.stringify({ installed: { client_id: 'cid', client_secret: 'sec' } }));
-  const bodies = []; const box = { reply, status };
-  const auth = new GoogleAuth({ dir, redirectUri: 'http://127.0.0.1:4310/auth/callback', fetch: async (u, i) => { bodies.push(new URLSearchParams(i.body)); return new Response(JSON.stringify(box.reply), { status: box.status }); } });
-  return { dir, auth, bodies, box };
-}
-test('asks for read-only first and modify only on request', async () => {
-  const { auth } = await setup();
-  const u = new URL(await auth.start(false));
-  assert.equal(u.searchParams.get('scope'), 'https://www.googleapis.com/auth/gmail.readonly');
-  assert.equal(u.searchParams.get('code_challenge_method'), 'S256');
-  assert.match(new URL(await auth.start(true)).searchParams.get('scope'), /gmail\.modify$/);
+async function setup() { const g = fakeGoogle(), vault = { open: true, saves: 0, data: { accounts: {}, prefs: {}, undo: {}, client: null }, save: async () => { vault.saves++; } }, auth = new GoogleAuth({ vault, redirectUri: 'http://127.0.0.1:4310/auth/callback', fetch: g.fetch }); await auth.setClient(KEY_FILE); return { g, vault, auth }; }
+const state = url => new URL(url).searchParams.get('state');
+test('read-only first, with PKCE; archiving only on request', async () => {
+  const { auth, vault } = await setup(); const u = new URL(auth.start());
+  assert.equal(u.origin, 'https://accounts.google.com'); assert.match(u.searchParams.get('scope'), /readonly$/); assert.equal(u.searchParams.get('code_challenge_method'), 'S256'); assert.doesNotMatch(u.href, /shh/);
+  vault.data.accounts['a@g.com'] = {}; assert.match(new URL(auth.start({ write: true, email: 'a@g.com' })).searchParams.get('scope'), /modify$/);
 });
-test('rejects a callback it did not start, and a replay', async () => {
-  const { auth } = await setup();
-  await assert.rejects(auth.finish('code', 'forged'), /expired/);
-  const state = new URL(await auth.start(false)).searchParams.get('state');
-  await auth.finish('code', state);
-  await assert.rejects(auth.finish('code', state), /expired/);
+test('refuses forged and repeated callbacks', async () => {
+  const { auth } = await setup(); await assert.rejects(auth.finish('c', 'forged'), /expired/);
+  const s = state(auth.start()); await auth.finish('c', s); await assert.rejects(auth.finish('c', s), /expired/);
 });
-test('stores the sign-in privately and refreshes it', async () => {
-  const { auth, dir, bodies, box } = await setup();
-  await auth.finish('c', new URL(await auth.start(false)).searchParams.get('state'));
-  assert.equal((await stat(join(dir, 'token.json'))).mode & 0o777, 0o600);
-  assert.deepEqual(await auth.status(), { configured: true, connected: true, canArchive: false });
-  auth.now = () => Date.now() + 4000e3;
-  box.reply = { access_token: 'B', expires_in: 3600 };
-  assert.equal(await auth.getToken(), 'B');
-  assert.equal(bodies.at(-1).get('refresh_token'), 'R');
-  assert.equal(JSON.parse(await readFile(join(dir, 'token.json'))).refresh_token, 'R');
+test('keeps several Gmails, refreshes each alone, and one ending does not touch the other', async () => {
+  const { auth, g, vault } = await setup(); await auth.finish('c', state(auth.start())); g.next = 'two@gmail.com'; await auth.finish('c', state(auth.start()));
+  assert.deepEqual(auth.accounts().map(a => a.email), ['one@gmail.com', 'two@gmail.com']); assert.equal(vault.data.current, 'two@gmail.com');
+  auth.now = () => Date.now() + 4e6; g.dead.add('one@gmail.com');
+  await assert.rejects(auth.getToken('one@gmail.com'), e => e.code === 'SIGNED_OUT'); assert.equal(await auth.getToken('two@gmail.com'), 'a:two@gmail.com');
 });
-test('an expired sign-in disconnects with a clear message', async () => {
-  const { auth, box } = await setup();
-  await auth.finish('c', new URL(await auth.start(false)).searchParams.get('state'));
-  auth.now = () => Date.now() + 4000e3;
-  box.status = 400; box.reply = { error: 'invalid_grant' };
-  await assert.rejects(auth.getToken(), e => e.code === 'SIGNED_OUT');
-  assert.equal((await auth.status()).connected, false);
+test('removing a Gmail revokes it at Google and erases everything about it', async () => {
+  const { auth, g, vault } = await setup(); await auth.finish('c', state(auth.start())); vault.data.prefs['one@gmail.com'] = 'x'; vault.data.undo['one@gmail.com'] = [1];
+  assert.deepEqual(await auth.remove('one@gmail.com'), { revoked: true }); assert.deepEqual(g.revoked, ['r:one@gmail.com']); assert.doesNotMatch(JSON.stringify(vault.data), /one@gmail/);
 });
+test('only a real desktop key file is taken', async () => { const { auth } = await setup(); for (const f of [null, {}, { web: KEY_FILE.installed }, { installed: { client_id: 'evil.com', client_secret: 'x' } }]) await assert.rejects(auth.setClient(f), e => e.code === 'BAD_INPUT'); });

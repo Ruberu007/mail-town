@@ -4,6 +4,7 @@ import { TownState } from './state.js';
 import { Stage } from './stage.js';
 import { PLACES, ORDER } from './places.js';
 import { buildingsDialog, moveDialog } from './settings.js';
+import { Door } from './door.js';
 import { Feel } from './feel.js';
 import { Herald } from './herald.js';
 import { drawAlley, clues, rescueWithCare } from './detective.js';
@@ -15,27 +16,30 @@ const feel = new Feel(host);
 let failed = false, demo = false, status = {}, stage = null, state, busy = false;
 let spamStatus = 'none', selected = null, letterIndex = 0, place = null, days = 1;
 
-async function request(path, body) {
+let account = null, quiet = false;
+async function request(path, body, who = account) {
   const url = demo ? path + (path.includes('?') ? '&' : '?') + 'demo=1' : path;
   let res;
-  try { res = await fetch(url, body ? { method: 'POST', headers: { 'x-mail-town': '1', 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}); }
-  catch { throw new Error('Mail Town has stopped. Start it again in the terminal with npm start.'); }
+  const headers = { ...(body && { 'content-type': 'application/json' }), ...(door && { 'x-town-pass': door.pass, ...(who && { 'x-town-account': who }), ...(quiet && { 'x-town-quiet': '1' }) }) };
+  try { res = await fetch(url, body ? { method: 'POST', headers, body: JSON.stringify(body) } : { headers }); }
+  catch { throw new Error('Mail Town has stopped. Start it again from its folder.'); }
   const data = await res.json();
-  if (!res.ok) throw Object.assign(new Error(data.error), { code: data.code });
+  if (!res.ok) { if (data.code === 'LOCKED' && door?.pass && !path.startsWith('/api/vault')) door.locked(); throw Object.assign(new Error(data.error), { code: data.code }); }
   return data;
 }
-const api = {
-  mail: d => request(`/api/mail?days=${d ?? days}`),
-  archive: ids => (demo ? null : request('/api/archive', { ids })),
-  restore: ids => (demo ? null : request('/api/restore', { ids })),
-  spam: () => request('/api/spam'),
-  rescue: ids => (demo ? null : request('/api/rescue', { ids })),
-  unrescue: ids => (demo ? null : request('/api/unrescue', { ids })),
-};
+/** Tied to one Gmail, so a move under way can never land in another after a switch. */
+const apiFor = who => { const request_ = (p, b) => request(p, b, who); return {
+  mail: d => request_(`/api/mail?days=${d ?? days}`),
+  archive: ids => (demo ? null : request_('/api/archive', { ids })),
+  restore: ids => (demo ? null : request_('/api/restore', { ids })),
+  spam: () => request_('/api/spam'),
+  rescue: ids => (demo ? null : request_('/api/rescue', { ids })),
+  unrescue: ids => (demo ? null : request_('/api/unrescue', { ids })),
+}; };
 
 function trouble(e) {
   toast(e.message, true);
-  if (e.code === 'SIGNED_OUT') { status.connected = false; if (mode === 'backlog') setMode('daily'); else draw(); }
+  if (e.code === 'SIGNED_OUT') { if (door) door.list('Google ended the sign-in for this Gmail. Remove it, or sign in to it again.').catch(() => {}); else { status.connected = false; if (mode === 'backlog') setMode('daily'); else draw(); } }
   if (e.code === 'READ_ONLY') askArchiving();
 }
 
@@ -155,11 +159,11 @@ async function reveal(mail, target) {
 }
 
 // ---- dialogs ----
-const askArchiving = () => ask('Let Mail Town move letters?', ['Mail Town can only read your mail right now. Google will ask you to let it make changes too.', 'Google’s wording is broad, but Mail Town only moves letters: out of the inbox, back in, or out of spam. It has no delete.'], 'Continue to Google', () => { location.href = '/auth/start?write=1'; });
+const askArchiving = () => ask('Let Mail Town move letters?', ['Mail Town can only read this Gmail right now. Google will ask you to let it make changes too.', 'Google’s wording is broad, but Mail Town only moves letters: out of the inbox, back in, or out of spam. It has no delete.'], 'Continue to Google', () => door?.signIn({ write: true, email: account }).catch(trouble));
 const CONNECTORS = 'https://claude.ai/customize/connectors';
 /** Claude decides which Gmail this page sees, so the change is made there. */
 function changeAccount() {
-  if (!host) return connect();
+  if (!host) return door.enter().then(() => door.status.gate === 'open' && door.list()).catch(trouble);
   const d = $('dialog'), step = (n, ...kids) => el('li', {}, ...kids);
   fill(d, el('h2', { id: 'dialog-title', textContent: 'Change Gmail account' }), el('p', { textContent: `Open now: ${state.account}` }),
     el('p', { textContent: 'Claude keeps your Gmail sign-in, so the account is changed there:' }),
@@ -180,16 +184,13 @@ async function openMine() {
 }
 function connect() {
   if (host) return demo ? openMine() : ask('Close your mail?', ['The town goes back to demo letters. Nothing changes in Gmail, and you can open your mail again at any time.'], 'Close my mail', async () => { await request('/api/disconnect', {}); status.connected = false; start(true); });
-  if (status.connected && !demo) return ask('Disconnect Gmail?', ['Your sign-in is removed from this computer. Nothing changes in Gmail.'], 'Disconnect', async () => { try { await request('/api/disconnect', {}); location.reload(); } catch (e) { trouble(e); } });
-  if (status.connected) return start(false);
-  if (status.configured) { location.href = '/auth/start'; return; }
-  ask('Connect your Gmail', ['Google needs you to create your own free key once. It takes about ten minutes, and the README has every step.', 'When you have the file, save it as data/google-client.json in the Mail Town folder, then reload this page.'], null);
+  return demo ? door.enter().catch(trouble) : door.lock();
 }
 
 // ---- drawing ----
 function draw() {
   $('account').textContent = demo ? 'Demo letters. None of this is real mail.' : state.account ?? 'Not connected';
-  $('change').hidden = demo || !host;
+  $('change').hidden = demo;
   $('modes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
   if (mode === 'backlog') return backlog.draw();
   const all = ordered(), letters = all.reduce((n, v) => n + v.mails.length, 0);
@@ -211,7 +212,7 @@ function draw() {
   const next = ornamentName(Math.floor(state.cleared / LETTERS_PER_ORNAMENT)), left = LETTERS_PER_ORNAMENT - state.cleared % LETTERS_PER_ORNAMENT;
   $('growth').textContent = next ? `${next} in ${plural(left, 'letter')}` : `Town complete. ${plural(state.cleared, 'letter')} handled.`;
   $('bar').value = next ? state.cleared % LETTERS_PER_ORNAMENT : LETTERS_PER_ORNAMENT;
-  $('connect').textContent = demo ? (status.connected ? 'Open my mail' : host ? 'Open my Gmail' : 'Connect Gmail') : status.connected ? (host ? 'Close my mail' : 'Disconnect') : 'Connect Gmail';
+  $('connect').textContent = demo ? (status.connected ? 'Open my mail' : 'Open my Gmail') : status.connected ? (host ? 'Close my mail' : 'Lock') : 'Connect Gmail';
   $('connect').className = demo || !status.connected ? 'main' : '';
   $('undo').disabled = !state.canUndo;
   stage?.build(state.built); stage?.select(selected); stage?.sync(all); stage?.setPlaces(facts()); stage?.town.setGrowth(state.cleared); look();
@@ -255,9 +256,20 @@ function drawPlace() {
 }
 
 // ---- start ----
+/** On your own computer, choices are kept in the vault, not in the browser. */
+let prefs = null, unsaved = null;
+function drawer(who, mine) { return { getItem: () => mine, setItem: (k, v) => { mine = v; clearTimeout(unsaved?.timer); const save = () => { unsaved = null; return request('/api/prefs', { prefs: v }, who).catch(e => console.warn(e.message)); }; unsaved = { save, timer: setTimeout(save, 500) }; } }; }
+/** Finishes what is under way before another Gmail, the lock, or Google's page. */
+async function finish() { feel.stop(); const last = state; if (last) { await last.queue; last.persist = false; } if (unsaved) { clearTimeout(unsaved.timer); await unsaved.save(); } }
+const door = host ? null : new Door({
+  request: (p, b) => { const was = demo; demo = false; try { return request(p, b); } finally { demo = was; } },
+  leave: finish,
+  shut: () => { account = prefs = null; clearTimeout(unsaved?.timer); unsaved = null; status = {}; herald.leave(); if (mode === 'backlog') setMode('daily'); backlog.reset(); start(true); },
+  open: async s => { if (mode === 'backlog') setMode('daily'); backlog.reset(); status = s; account = s.current; prefs = null; demo = false; try { prefs = (await request('/api/prefs')).prefs; } catch (e) { if (e.code !== 'LOCKED') { door.shut(); trouble(e); } return; } await start(false); }, // never open with blank choices: they would be saved over the real ones
+});
 async function start(useDemo) {
   demo = useDemo; selected = place = null; busy = true; failed = false;
-  state = new TownState({ api, storage: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, persist: !demo, onChange: () => draw() });
+  state = new TownState({ api: apiFor(demo ? null : account), storage: door && !demo ? drawer(account, prefs) : { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, persist: !demo, onChange: () => draw() });
   draw();
   try { await state.load(); } catch (e) { busy = false; failed = true; draw(); return trouble(e); }
   busy = false; announce(true); investigate();
@@ -281,7 +293,7 @@ async function checkNow() {
 }
 async function lookForMail() {
   if (busy || demo) return 0;
-  const mine = state, news = await mine.refresh(days);
+  const mine = state; quiet = document.hidden || !document.hasFocus(); let news; try { news = await mine.refresh(days); } finally { quiet = false; }
   if (mine.switched && mine === state && host) { await openMine(); toast(`Now open: ${state.account}`); return 0; }
   if (mine !== state || !news.length) return 0;
   announce(false); feel.arrived(news, state.visitors.length, callFor);
@@ -319,10 +331,15 @@ addEventListener('keydown', e => {
 
 const back = new URLSearchParams(location.search).get('signin');
 if (back) history.replaceState(null, '', '/');
-try { status = await request('/api/status'); } catch (e) { toast(e.message, true); }
-await start(!status.connected || Boolean(host));
 if (host) {
+  await start(true);
   host.offerInstall($('install'));
   if (host.remembered) openMine();
+} else {
+  let first = {}; try { first = await door.request('/api/status'); } catch (e) { toast(e.message, true); }
+  if (!(first.gate === 'open' && first.connected)) await start(true); // an open town goes straight to your own mail
+  if (first.gate && first.gate !== 'new') await door.enter({ ask: first.gate !== 'open' || !back || back === 'done' }).catch(trouble);
+  let told = 0; const awake = () => { if (!demo && Date.now() - told > 60_000) { told = Date.now(); request('/api/awake', {}).catch(() => {}); } };
+  for (const e of ['pointerdown', 'keydown']) addEventListener(e, awake);
 }
-if (back && back !== 'done') toast(back === 'cancelled' ? 'Google sign-in was cancelled.' : back === 'NO_SCOPE' ? 'Gmail access was not ticked on the Google page. Connect again and tick the box.' : 'Google sign-in did not finish. Please try again.', true);
+if (back && back !== 'done') toast(back === 'cancelled' ? 'Google sign-in was cancelled.' : back === 'NO_SCOPE' ? 'Gmail access was not ticked on the Google page. Sign in again and tick the box.' : back === 'API_OFF' ? 'The Gmail API is not switched on in your Google project yet. Press Enable on its page, wait a few minutes, and sign in again.' : 'Google sign-in did not finish. Please try again.', true);

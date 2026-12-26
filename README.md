@@ -9,18 +9,15 @@ It runs on your own computer. Your mail goes from Gmail to your computer and now
 - **Open and play:** the same town as a page in Claude, using your Gmail connection there. Nothing to set up. It has no
   spam detective and no unsubscribe links, because that connection does not offer them. `npm run demo` builds it
   into `dist-demo/`.
-- **On your own computer:** everything, including the detective. It needs a Google key, made once (below).
+- **On your own computer:** everything, including the detective and as many Gmails as you like. Claude is not involved. It
+  needs a Google key, made once (below).
 
 ## Try it with demo letters
 
-You need [Node.js](https://nodejs.org) 20 or newer.
+You need [Node.js](https://nodejs.org) 20 or newer. Then double-click **Mail Town (Windows)** or **Mail Town (Mac and
+Linux)** in this folder. Your browser opens the town at http://127.0.0.1:4310. Keep the small window open while you play.
 
-```bash
-npm install
-npm start
-```
-
-Open http://127.0.0.1:4310
+In a terminal, `npm install` once and then `npm run play` do the same.
 
 | Key | Does |
 |---|---|
@@ -62,16 +59,21 @@ to them, is somebody pretending to be somebody else? Letters that look genuine j
 his full report. **Rescue** moves a letter to your inbox, and **Undo** puts it back. He can be wrong, so look before you trust.
 Mail Town never opens links in spam and never unsubscribes from it.
 
-## Connect your Gmail (once, about ten minutes)
+## Connect your Gmails (about ten minutes, once)
 
-1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and turn on the **Gmail API**.
-2. Set up the consent screen (Google Auth Platform): choose **External**, leave it in **Testing**, and add your own Gmail address as a test user.
-3. Create a client of type **Desktop app** and download its JSON file.
-4. Save that file as `data/google-client.json` in this folder.
-5. Reload Mail Town and press **Connect Gmail**. Google warns that the app is not verified. That is expected: the app is yours.
+Press **Open my Gmail** and follow the steps on screen:
 
-Mail Town asks for read-only access first. The first time you archive, it asks for permission to
-make changes. In Testing mode Google ends the sign-in after 7 days, so you reconnect weekly.
+1. **Choose a town key.** It locks the vault that holds your sign-ins. It cannot be recovered. If you forget it, stop
+   Mail Town, move `data/vault.json` away and sign in again.
+2. **Make your Google key.** The page links to each step in Google Cloud: a project, the Gmail API, the app details
+   (**External**, left in **Testing**), your Gmail addresses as test users, and a client of type **Desktop app**. Choose
+   the JSON file it gives you. It goes into the vault, so you can delete the download.
+3. **Sign in with Google.** Google warns that the app is not verified. That is expected: the app is yours.
+
+Press **Change** beside your address to add another Gmail, switch, or remove one. Each Gmail has its own town.
+
+Mail Town asks for read-only access first, and for permission to make changes the first time you archive in each Gmail. In
+Testing mode Google ends a sign-in after 7 days, so you sign in to each Gmail again weekly.
 
 ## Make the town yours
 
@@ -85,7 +87,7 @@ make changes. In Testing mode Google ends the sign-in after 7 days, so you recon
 - **Wrong building?** on a letter moves that sender for good. Moving someone to the Guild Hall tells Mail Town
   where you work, so everyone at that company moves too.
 
-These choices are kept in your browser. If you prefer a file, `config.example.json` shows how to list work
+These choices are kept in the vault, or in your browser in the Claude version. If you prefer a file, `config.example.json` shows how to list work
 domains in `data/config.json`.
 
 ## Safety
@@ -93,12 +95,16 @@ domains in `data/config.json`.
 - Nothing in the code can delete mail. Archive only removes the Inbox label, rescue only moves
   a letter out of spam, and undo reverses both.
 - Codes are hidden until you ask for them.
-- Your sign-in is stored in `data/`, which git ignores. Do not share that folder.
+- You sign in on Google's own page. Mail Town never sees a Gmail password.
+- Sign-ins, the Google key, your choices and undo steps are in one encrypted file, `data/vault.json` (scrypt and
+  AES-256-GCM). Letters are never written to disk.
+- The program can only contact Google's two mail and sign-in hosts, encrypted. The page can only contact the program,
+  and other websites cannot use your open town.
+- It locks after an hour away (you can change that), and warns you when its own files have changed. That
+  warning catches careless tampering; somebody with full control of your computer could remove it too.
+- **What no app can stop:** a virus already running on your computer can watch your screen and keyboard. Keep the computer
+  updated, and get Mail Town only from your own repository.
 - "Stop visiting" opens the sender's own unsubscribe page. It does nothing by itself.
-
-## Not here yet
-
-More than one Gmail account.
 
 ## Tests
 
