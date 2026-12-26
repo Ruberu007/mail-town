@@ -1,6 +1,7 @@
 # Mail Town
 
-Your daily mail as a small post town. Each sender is a character who brings you their letters.
+Your mail as a small Renaissance town. Each sender is a character who waits outside the right building with
+their letters: town criers at the Print House, a Medici banker at the Bank, a plague doctor in the Dark Alley.
 It runs on your own computer. Your mail goes from Gmail to your computer and nowhere else.
 
 ## Try it with demo letters
@@ -31,6 +32,14 @@ and still works after a restart.
 
 Sorting asks Gmail about each sender once, so the time depends on how many senders you have. You can
 start clearing while it runs.
+
+## Reading the town
+
+- **A bigger building** means more of that kind of mail arrived.
+- **Letters piled outside** are still waiting. The pile shrinks as you clear them.
+- **Red banners** mean something there is urgent. That visitor stands on the central piazza.
+- **A flower garland** means everything there is done.
+- Click a building or a visitor to fly there. Scroll or pinch to zoom, drag to move, **Whole town** to go back.
 
 ## Connect your Gmail (once, about ten minutes)
 

@@ -1,8 +1,8 @@
-import { $, el, fill, plural, button, when, toast, ask, closeButton } from './ui.js';
+import { $, el, fill, plural, button, when, toast, ask, closeButton, frame } from './ui.js';
 import { BacklogView } from './backlog.js';
 import { TownState } from './state.js';
 import { Stage } from './stage.js';
-import { PLACES } from './places.js';
+import { PLACES, ORDER } from './places.js';
 import { LETTERS_PER_ORNAMENT, ornamentName } from './town.js';
 
 let failed = false, demo = false, status = {}, stage = null, state, busy = false;
@@ -34,12 +34,27 @@ const backlog = new BacklogView({ request, trouble, stopVisiting, stage: () => s
 function setMode(to) {
   if (mode === to) return;
   mode = to; selected = place = null; $('talk').hidden = true;
-  if (mode === 'backlog') { $('days').hidden = true; backlog.enter(); } else { backlog.leave(); $('bar').hidden = $('connect').hidden = false; $('bar').max = LETTERS_PER_ORNAMENT; greet(); }
+  if (mode === 'backlog') { $('days').hidden = true; backlog.enter(); } else { backlog.leave(); $('bar').hidden = $('connect').hidden = false; $('bar').max = LETTERS_PER_ORNAMENT; lookedAt = undefined; }
   draw();
 }
 
-/** Wide screens open on the first visitor; phones keep the town in view. */
-function greet() { if (matchMedia('(min-width: 761px)').matches) selected = state.visitors[0]?.key ?? null; }
+/** Urgent first, then place by place: people and duties before offers. */
+const ordered = () => state.visitors.sort((a, b) => b.urgent - a.urgent || ORDER.indexOf(a.role) - ORDER.indexOf(b.role) || b.latest - a.latest);
+/** Fly to whoever is chosen, or back out to the whole town. */
+let lookedAt = null;
+function look() {
+  const v = visitor(), where = place ?? (v ? (v.urgent ? 'urgent' : v.role) : null);
+  if (where !== lookedAt) { lookedAt = where; if (where) stage?.focus(where); else stage?.whole(); }
+}
+/** Buildings follow the mail: size from how much came, the pile from what still waits. */
+function facts() {
+  const out = {};
+  for (const role of ORDER) out[role] = { total: 0, waiting: 0, urgent: false };
+  for (const m of state.mails) out[m.role].total++;
+  for (const v of state.visitors) { out[v.role].waiting += v.mails.length; out[v.role].urgent ||= v.urgent; }
+  for (const f of Object.values(out)) Object.assign(f, { level: f.total > 4 ? 3 : f.total > 1 ? 2 : 1, pile: Math.min(1, f.waiting / 12), state: f.urgent ? 'urgent' : f.total && !f.waiting ? 'clear' : null });
+  return out;
+}
 
 const visitor = () => state.visitors.find(v => v.key === selected);
 
@@ -50,17 +65,17 @@ function choose(key, focus = false) {
   if (focus) $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 function step(by) {
-  const all = state.visitors;
+  const all = ordered();
   if (!all.length) return;
   const at = all.findIndex(v => v.key === selected);
   choose(all[at < 0 ? 0 : (at + by + all.length) % all.length].key, true);
 }
 /** Runs an action, then moves on to whoever is next so a morning visit is quick. */
 function handle(mails, act, exit) {
-  const before = state.visitors, at = before.findIndex(v => v.key === selected);
+  const before = ordered(), at = before.findIndex(v => v.key === selected);
   stage?.sendTo(selected, exit);
   const done = act(mails.map(m => m.id));
-  const after = state.visitors;
+  const after = ordered();
   if (!after.some(v => v.key === selected)) { selected = after[Math.min(Math.max(at, 0), after.length - 1)]?.key ?? null; letterIndex = 0; }
   draw();
   $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -108,15 +123,18 @@ function draw() {
   $('account').textContent = demo ? 'Demo letters. None of this is real mail.' : state.account ?? 'Not connected';
   $('modes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
   if (mode === 'backlog') return backlog.draw();
-  const all = state.visitors, letters = all.reduce((n, v) => n + v.mails.length, 0);
+  const all = ordered(), letters = all.reduce((n, v) => n + v.mails.length, 0);
   if (selected && !visitor()) selected = null;
   $('waiting').textContent = busy ? 'Opening the gate…' : letters ? `${plural(all.length, 'visitor')}, ${plural(letters, 'letter')}` : failed ? 'Your letters could not be loaded.' : 'All quiet. Nobody is waiting.';
   $('days').hidden = demo;
   $('days').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === days)));
-  $('list').replaceChildren(...all.map(v => {
+  let group = null;
+  $('list').replaceChildren(...all.flatMap(v => {
     const b = el('button', { className: v.urgent ? 'urgent' : '', onclick: () => choose(v.key) }, el('b', { textContent: v.name }), el('i', { textContent: v.urgent ? 'Urgent' : v.mails.length > 1 ? v.mails.length : '' }), el('span', { textContent: v.mails[0].subject }));
     if (v.key === selected) b.setAttribute('aria-current', 'true');
-    return el('li', {}, b);
+    const name = v.urgent ? 'Urgent' : PLACES[v.role].place, head = name !== group && el('li', { className: 'head', textContent: name });
+    group = name;
+    return [head, el('li', {}, b)].filter(Boolean);
   }));
   if (state.more) $('list').append(el('li', {}, el('p', { textContent: 'Showing the newest 100 letters. Clear some, then reload for more.' })));
   const next = ornamentName(Math.floor(state.cleared / LETTERS_PER_ORNAMENT)), left = LETTERS_PER_ORNAMENT - state.cleared % LETTERS_PER_ORNAMENT;
@@ -125,7 +143,7 @@ function draw() {
   $('connect').textContent = demo ? (status.connected ? 'Open my mail' : 'Connect Gmail') : status.connected ? 'Disconnect' : 'Connect Gmail';
   $('connect').className = demo || !status.connected ? 'main' : '';
   $('undo').disabled = !state.canUndo;
-  stage?.select(selected); stage?.sync(all); stage?.town.setLitter(letters); stage?.town.setHeap(0); stage?.town.setGrowth(state.cleared);
+  stage?.select(selected); stage?.sync(all); stage?.setPlaces(facts()); stage?.town.setGrowth(state.cleared); look();
   if (place) drawPlace(); else drawLetter();
   stage?.setCover($('talk').hidden ? 0 : $('talk').offsetHeight + 20);
 }
@@ -136,7 +154,7 @@ function drawLetter() {
   letterIndex = Math.min(letterIndex, v.mails.length - 1);
   const mail = v.mails[letterIndex], cast = PLACES[v.role], body = el('p', { textContent: mail.snippet || 'No preview for this letter.' });
   const move = by => { letterIndex = (letterIndex + by + v.mails.length) % v.mails.length; draw(); };
-  fill(box, closeButton(() => { selected = place = null; draw(); }),
+  fill(box, closeButton(() => { selected = place = null; draw(); }), frame(stage, v),
     el('div', { className: 'who' }, el('span', {}, el('b', { textContent: v.name }), ` ${cast.who}`), el('span', { textContent: when(mail.date) })),
     el('p', { className: 'hello', textContent: mail.urgent ? 'This one cannot wait.' : cast.hello }),
     el('h3', { textContent: mail.subject }), body,
@@ -148,9 +166,10 @@ function drawLetter() {
       v.mails.length > 1 && button(`Archive all ${v.mails.length}`, null, () => archiveAll(v))));
 }
 function drawPlace() {
-  const p = PLACES[place], kept = state.keptMails(place), box = $('talk'), total = el('div');
+  const p = PLACES[place], kept = state.keptMails(place), box = $('talk'), total = el('div'), line = ordered().filter(v => v.role === place);
   box.hidden = false;
   fill(box, closeButton(() => { selected = place = null; draw(); }), el('h3', { textContent: p.place }), el('p', { textContent: p.about }), total,
+    line.length && el('div', { className: 'row' }, ...line.slice(0, 8).map(v => button(v.name, null, () => choose(v.key, true)))),
     kept.length ? el('ul', {}, ...kept.map(m => el('li', {}, m.gmailUrl ? el('a', { href: m.gmailUrl, target: '_blank', rel: 'noopener', textContent: m.subject }) : m.subject))) : el('p', { textContent: 'Letters you keep will wait here.' }));
   if (place === 'driver') {
     total.textContent = 'Adding up this month…';
@@ -169,13 +188,14 @@ async function start(useDemo) {
   try { await state.load(); } catch (e) { busy = false; failed = true; draw(); return trouble(e); }
   busy = false;
   stage?.town.setGrowth(state.cleared, true);
-  greet();
   draw();
 }
 
 try { stage = new Stage({ canvas: $('scene'), labels: $('labels'), onPick: v => (mode === 'backlog' ? backlog.choose(v.pick, true) : choose(v.key, true)), onPlace: role => { if (mode === 'backlog') return backlog.filter(role); place = role; selected = null; draw(); } }); }
 catch (e) { console.error(e); toast('This browser cannot draw the town, but the waiting list still works.', true); }
 
+$('nearer').onclick = () => stage?.zoom(.75); $('farther').onclick = () => stage?.zoom(1.33);
+$('whole').onclick = () => { if (mode === 'backlog') { backlog.selected = backlog.crowd = null; backlog.draw(); } else { selected = place = null; draw(); } stage?.whole(); };
 $('undo').onclick = () => (mode === 'backlog' ? backlog.undo() : undo());
 $('connect').onclick = () => (mode === 'backlog' ? backlog.scan(backlog.data.phase !== 'stopped') : connect());
 $('modes').onclick = e => { if (e.target.dataset.mode && !busy) setMode(e.target.dataset.mode); };

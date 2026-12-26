@@ -29,7 +29,7 @@ export function roof(w, h, d, c, at) {
     return g;
   }), c, at);
 }
-export function group(...children) { const g = new THREE.Group(); g.add(...children); return g; }
+export function group(...children) { const g = new THREE.Group(), real = children.filter(Boolean); if (real.length) g.add(...real); return g; }
 export function put(o, { at, rot, scale } = {}) {
   if (at) o.position.set(...at);
   if (rot) o.rotation.set(...rot);
@@ -71,4 +71,33 @@ export function bake(root, keep = []) {
   out.castShadow = out.receiveShadow = true; out.userData.baked = true;
   root.add(out);
   return root;
+}
+
+const flat = g => { const f = g.index ? g.toNonIndexed() : g; f.computeVertexNormals(); return f; };
+/** Four-sided roof, w by d at the base. */
+export const hip = (w, h, d, c, at) => put(mesh(geo('hip', () => { const g = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4); g.rotateY(Math.PI / 4); g.translate(0, .5, 0); return flat(g); }), c, at), { scale: [w, h, d] });
+/** Eight-sided pointed dome with pale ribs and a lantern, after Brunelleschi. */
+export function duomo(r, c, rib, at) {
+  const shell = mesh(geo('octo', () => { const g = new THREE.SphereGeometry(1, 8, 9, 0, Math.PI * 2, 0, Math.PI / 2); return flat(g); }), c);
+  shell.scale.set(r, r * 1.18, r);
+  const g = new THREE.Group(); g.add(shell);
+  for (let i = 0; i < 8; i++) {
+    const m = mesh(geo('rib', () => new THREE.TorusGeometry(1.01, .035, 6, 12, Math.PI / 2)), rib);
+    m.scale.set(r, r * 1.18, r * 1.4); m.rotation.y = i * Math.PI / 4; g.add(m);
+  }
+  g.add(cyl(r * .2, r * .24, r * .4, rib, [0, r * 1.34, 0], 8), cone(r * .24, r * .34, rib, [0, r * 1.7, 0], 8), ball(r * .09, '#e0b040', [0, r * 1.92, 0]));
+  return put(g, { at });
+}
+/** A wall pierced by n round arches. */
+export function arcade(w, h, n, depth, c, at, open = .7) {
+  return mesh(geo(`a${w},${h},${n},${depth},${open}`, () => {
+    const s = new THREE.Shape([[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]].map(p => new THREE.Vector2(...p)));
+    const pitch = w / n, r = pitch * open / 2, spring = h - r - .28;
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + pitch * (i + .5), hole = new THREE.Path();
+      hole.moveTo(x - r, .02); hole.lineTo(x - r, spring); hole.absarc(x, spring, r, Math.PI, 0, true); hole.lineTo(x + r, .02); hole.closePath();
+      s.holes.push(hole);
+    }
+    const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 8 }); g.translate(0, 0, -depth / 2); return g;
+  }), c, at);
 }

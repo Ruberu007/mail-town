@@ -13,6 +13,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FOLDERS = {
   '/shared/': join(ROOT, 'shared'),
   '/vendor/': join(ROOT, 'node_modules/three/build'),
+  '/fonts-title/': join(ROOT, 'node_modules/@fontsource-variable/eb-garamond/files'),
   '/fonts/': join(ROOT, 'node_modules/@fontsource-variable/bricolage-grotesque/files'),
   '/': join(ROOT, 'public'),
 };

@@ -1,116 +1,113 @@
-import { THREE, box, cyl, ball, cone, roof, dome, group, put, spot, bake } from './kit.js';
+import { THREE, box, cyl, ball, cone, pill, dome, ring, group, put, spot, bake, hip } from './kit.js';
 import { PLACES } from './places.js';
+import { BUILD, dressing } from './buildings.js';
 
-const TILE = '#b5472f', DARK = '#4a372c', GLASS = '#5f97a6', CREAM = '#f3e4c4';
-const windows = (xs, y, z, c = GLASS) => xs.map(x => group(box(.72, .86, .06, '#fff8e6', [x, y, z]), box(.54, .68, .1, c, [x, y, z])));
-const door = (x, z, c = DARK) => box(.95, 1.7, .12, c, [x, .85, z]);
-function awning(w, a, b, at) {
-  const n = Math.round(w / .5), g = group(...Array.from({ length: n }, (_, i) => box(w / n, .08, 1.2, i % 2 ? a : b, [(i + .5) * w / n - w / 2, 0, 0])));
-  return put(g, { at, rot: [.38, 0, 0] });
-}
-function palm(h = 3.6, lean = .16) {
-  const top = new THREE.Vector3(Math.sin(lean) * h, Math.cos(lean) * h, 0);
-  const g = group(put(cyl(.13, .22, h, '#8a6a4a', undefined, 8), { at: [top.x / 2, top.y / 2, 0], rot: [0, 0, -lean] }));
-  for (let i = 0; i < 8; i++) {
-    const leaf = group(put(cone(.27, 1.75, i % 2 ? '#3f8a45' : '#56a04a', undefined, 4), { at: [0, -.12, .8], rot: [1.95, 0, 0], scale: [1, 1, .25] }));
-    leaf.position.copy(top); leaf.rotation.y = i * Math.PI / 4; g.add(leaf);
-  }
-  g.add(ball(.16, '#7a5230', [top.x + .14, top.y - .16, .12]), ball(.16, '#7a5230', [top.x - .1, top.y - .18, -.12]));
-  return g;
-}
-const tree = c => group(cyl(.16, .22, 1.1, '#7a5639', [0, .55, 0], 8), ball(.85, c, [0, 1.7, 0]), ball(.6, c, [.55, 1.35, .2]), ball(.55, c, [-.5, 1.4, -.1]));
-const flowers = seed => group(...Array.from({ length: 9 }, (_, i) => {
-  const a = i * 2.4 + seed, r = .22 * Math.sqrt(i) * 1.5;
-  return group(cyl(.025, .025, .34, '#3f8a45', [Math.cos(a) * r, .17, Math.sin(a) * r], 5), ball(.12, ['#e84f6a', '#f7c13a', '#fff5e4', '#e07a3a'][(i + seed) % 4], [Math.cos(a) * r, .38, Math.sin(a) * r]));
-}));
-const lantern = c => group(cyl(.05, .08, 2.6, DARK, [0, 1.3, 0], 8), box(.7, .06, .06, DARK, [.3, 2.55, 0]), put(ball(.27, c, [.58, 2.2, 0]), { scale: [1, 1.2, 1] }), cyl(.02, .1, .3, '#f7c13a', [.58, 1.8, 0], 6));
-
-const BUILD = {
-  newspaper: () => group(box(3.4, 2.1, 1.7, '#2d7f86', [0, 1.05, -.3]), box(2.8, 1.1, .1, '#1c3f47', [0, 1.45, .56]), box(3.4, .16, .7, '#f3e4c4', [0, .92, .8]), awning(3.7, '#d8452e', '#fff5e4', [0, 2.35, .85]), box(3.7, .16, 2, '#1f5f66', [0, 2.6, -.3]),
-    ...[-1.2, -.6, 0, .6, 1.2].map((x, i) => put(box(.46, .05, .4, ['#fffaf0', '#f7d9a0', '#fffaf0', '#e7c1b5', '#fffaf0'][i]), { at: [x, 1.03, .85] })), box(2.2, .62, .16, '#f7c13a', [0, 3.05, .3]), ...[-.7, -.2, .3, .75].map((x, i) => box([.35, .4, .4, .3][i], .12, .04, DARK, [x, 3.05, .4]))),
-  courier: () => group(box(4.2, 4.4, 3, '#dfe6e3', [0, 2.2, 0]), box(4.5, .3, 3.3, '#2a6f7d', [0, 4.5, 0]), ...[1.5, 2.8, 3.9].flatMap((y, i) => i === 0 ? windows([-1.4, 1.4], y, 1.51) : windows([-1.4, 0, 1.4], y - .1, 1.51)), door(0, 1.52, '#2a6f7d'), box(1.7, .1, .9, '#2a6f7d', [0, 1.95, 1.85]), box(.9, .5, .9, '#9fb0ae', [-1, 4.85, -.4]), cyl(.03, .03, 1.5, DARK, [1.4, 5.3, 0], 6), box(.8, .45, .04, '#f7c13a', [1.8, 5.8, 0])),
-  owl: () => group(box(5.4, .3, 3.8, '#d9c8a2', [0, .15, 0]), box(5, 2.9, 3, CREAM, [0, 1.7, -.2]), ...[-1.9, -.7, .7, 1.9].map(x => cyl(.19, .23, 2.7, '#fffaf0', [x, 1.65, 1.55], 12)), box(5.2, .3, .7, '#fffaf0', [0, 3.1, 1.5]), roof(5.6, 1.3, 4.2, TILE, [0, 3.15, 0]), door(0, 1.33), box(1.3, 2.1, 1.3, CREAM, [0, 4.8, -.2]), cyl(.42, .42, .06, '#fffaf0', [0, 5, .47]).rotateX(Math.PI / 2), box(.05, .3, .05, DARK, [0, 5.1, .53]), box(.22, .05, .05, DARK, [.1, 5, .53]), dome(.85, '#2d7f86', [0, 5.8, -.2]), cone(.08, .5, '#f7c13a', [0, 6.85, -.2])),
-  banker: () => group(box(4.6, 3, 3, '#e8d3b0', [0, 1.5, 0]), box(5, .3, 3.4, '#c7a878', [0, 3.1, 0]), box(4.6, .7, 3, '#e8d3b0', [0, 3.5, 0]), ...[-1.9, -.95, .95, 1.9].map(x => box(.34, 2.9, .3, '#fffaf0', [x, 1.45, 1.6])), door(0, 1.55, '#2c3a52'), cyl(.62, .62, .14, '#e8b93a', [0, 4.35, 1.2]).rotateX(Math.PI / 2), cyl(.44, .44, .18, '#f6d56a', [0, 4.35, 1.2]).rotateX(Math.PI / 2), box(3, .22, 1, '#d9c8a2', [0, .11, 1.9])),
-  shopkeeper: () => group(box(4.4, 2.5, 2.6, '#efb554', [0, 1.25, -.2]), roof(4.9, 1.25, 3.3, TILE, [0, 2.5, -.2]), awning(4.4, '#3f7f5f', '#fff5e4', [0, 2.25, 1.55]), box(4, .75, .8, '#9a6a3e', [0, .38, 1.6]), ...[-1.5, -.9, -.3].flatMap((x, i) => [ball(.2, ['#d8452e', '#f7c13a', '#e07a3a'][i], [x, .85, 1.5]), ball(.2, ['#d8452e', '#f7c13a', '#e07a3a'][i], [x + .22, .85, 1.75])]), box(.7, .5, .55, '#c08a4e', [.7, 1, 1.6]), box(.5, .36, .45, '#a9713a', [1.4, .93, 1.6])),
-  friend: () => group(box(3.8, 2.4, 3, '#e98f73', [0, 1.2, 0]), roof(4.5, 1.6, 3.9, TILE, [0, 2.4, 0]), box(3.8, .16, 1.3, '#c99b68', [0, .1, 2]), ...[-1.7, 1.7].map(x => cyl(.08, .08, 2.1, '#fffaf0', [x, 1.05, 2.5], 8)), put(box(4.1, .1, 1.6, TILE), { at: [0, 2.2, 2.05], rot: [.22, 0, 0] }), door(0, 1.52, '#2d7f86'), ...windows([-1.25, 1.25], 1.35, 1.51, '#ffe59a'), box(.5, 1.2, .5, '#c96a50', [1.2, 3.7, -.5]), group(cyl(.05, .05, .9, DARK, [2.6, .45, 2.4], 6), box(.4, .36, .6, '#d8452e', [2.6, 1, 2.4]))),
-  driver: () => group(box(3.8, 2.3, 2.8, '#7fb08a', [0, 1.15, -.2]), box(2.8, 1.75, .1, '#2f4a3b', [0, .88, 1.22]), ...[.35, .8, 1.25, 1.65].map(y => box(2.6, .05, .06, '#4d6e5a', [0, y, 1.28])), put(box(4.2, .16, 3.4, '#8a8f8c'), { at: [0, 2.5, -.1], rot: [.12, 0, 0] }), ...[0, 1, 2].map(i => cyl(.42, .42, .22, '#26262a', [2.35, .12 + i * .23, .9], 16)), box(1.6, .5, .1, '#f7c13a', [0, 2.35, 1.5])),
-  gossip: () => group(box(3.8, 2.4, 2.6, '#c98bb0', [0, 1.2, -.3]), box(4.1, .25, 2.9, '#8a4b86', [0, 2.5, -.3]), box(2.2, 1.15, .1, '#ffe59a', [-.55, 1.35, 1.02]), door(1.25, 1.03, '#8a4b86'), awning(3.8, '#8a4b86', '#fff5e4', [0, 2.2, 1.45]), group(cyl(.42, .3, .5, '#fffaf0', [-.9, 2.95, -.2]), cyl(.38, .38, .04, '#7a4a2a', [-.9, 3.2, -.2])), ...[-1.3, .4].map(x => group(cyl(.5, .5, .08, '#fffaf0', [x, .8, 2.7]), cyl(.06, .06, .8, DARK, [x, .4, 2.7], 6), cyl(.22, .22, .45, '#d8452e', [x + .75, .22, 2.7]))) ),
-  guard: () => group(...[-2.1, 2.1].map(x => group(box(1.1, 3.4, 1.1, '#e2cfa8', [x, 1.7, 0]), box(1.35, .25, 1.35, '#c7a878', [x, 3.4, 0]), cone(.9, 1, TILE, [x, 4, 0], 4).rotateY(Math.PI / 4))), box(3.2, .7, .7, '#e2cfa8', [0, 3.1, 0]), box(1.5, .5, .1, '#b8322a', [0, 3.1, .4])),
-  hawker: () => group(...[[-1.7, '#e84f6a', 0], [1.5, '#3f8a9a', .5]].map(([x, c, z]) => group(box(2, .8, 1, '#a56c37', [x, .4, z]), ...[-.9, .9].map(dx => cyl(.05, .05, 2.2, DARK, [x + dx, 1.1, z - .4], 6)), awning(2.3, c, '#fff5e4', [x, 2.2, z + .1]), ...[-.6, 0, .6].map((dx, i) => ball(.2, ['#f7c13a', '#e07a3a', '#56a04a'][i], [x + dx, .95, z]))))),
-  stranger: () => group(box(1.7, 3.6, 2.6, '#4b4658', [-1.35, 1.8, 0]), box(1.7, 2.9, 2.6, '#5a5268', [1.35, 1.45, 0]), box(1.05, 2.4, .2, '#1b1922', [0, 1.2, -.9]), put(box(1.9, .2, 2.8, '#35313f'), { at: [-1.35, 3.7, 0], rot: [0, 0, .1] }), put(box(1.9, .2, 2.8, '#35313f'), { at: [1.35, 3, 0], rot: [0, 0, -.12] }), ...windows([-1.35], 2.4, 1.31, '#d6b84a'), ...windows([1.35], 1.8, 1.31, '#2a2733'), cyl(.35, .3, .8, '#6d7470', [.45, .4, 1.7]), cyl(.4, .4, .08, '#565d59', [.45, .84, 1.7])),
-};
+const STONE = '#ead9b8', PALE = '#f8efdb', CYPRESS = '#3f5a3a', HEDGE = '#56743f', GOLD = '#dcae3e';
+const cypress = (h = 4) => group(cyl(.12, .16, .7, '#6b4326', [0, .35, 0], 8), put(ball(.62, CYPRESS, [0, h * .55, 0]), { scale: [1, h * .72, 1] }), put(ball(.4, '#4a6843', [.12, h * .5, .2]), { scale: [1, h * .8, 1] }));
+const pine = () => group(put(cyl(.13, .2, 3.2, '#7a5636', [0, 1.6, 0], 8), { rot: [0, 0, .05] }), put(ball(1.5, '#54713f', [0, 3.5, 0]), { scale: [1, .42, 1] }), put(ball(1, '#64834a', [.4, 3.85, .2]), { scale: [1, .42, 1] }));
+const lemon = () => group(cyl(.42, .32, .6, '#bf6a43', [0, .3, 0], 12), cyl(.46, .46, .1, '#cf7d54', [0, .6, 0], 12), cyl(.06, .06, .7, '#6b4326', [0, .95, 0], 6), ball(.6, HEDGE, [0, 1.65, 0]), ...[[.3, 1.9, .42], [-.35, 1.6, .42], [.1, 1.35, .55], [.5, 1.5, .1]].map(p => ball(.11, '#f0c02e', p)));
+const statue = () => group(box(.95, 1.1, .95, STONE, [0, .55, 0]), box(1.15, .14, 1.15, PALE, [0, 1.15, 0]), cyl(.09, .11, .8, PALE, [-.12, 1.6, 0], 8), put(cyl(.09, .11, .8, PALE, [.16, 1.6, .05], 8), { rot: [.1, 0, .12] }), pill(.2, .5, PALE, [0, 2.3, 0]), ball(.19, PALE, [0, 2.95, .03]), put(pill(.07, .5, PALE), { at: [.27, 2.35, .06], rot: [0, 0, .12] }), put(pill(.07, .4, PALE), { at: [-.27, 2.62, .12], rot: [.5, 0, -.9] }));
+const parterre = c => group(...[[0, 1.1, 2.4, .3], [0, -1.1, 2.4, .3], [1.1, 0, .3, 1.9], [-1.1, 0, .3, 1.9]].map(([x, z, w, d]) => box(w, .42, d, HEDGE, [x, .21, z])), ...Array.from({ length: 9 }, (_, i) => ball(.2, i % 2 ? PALE : c, [(i % 3 - 1) * .5, .22, (Math.floor(i / 3) - 1) * .5])), ball(.36, HEDGE, [0, .55, 0]));
+const obelisk = () => group(box(.9, .5, .9, STONE, [0, .25, 0]), put(cone(.36, 3.6, '#e3c9a6', [0, 2.3, 0], 4), { rot: [0, Math.PI / 4, 0] }), ball(.15, GOLD, [0, 4.15, 0]));
 
 const ORNAMENTS = [
-  ['Flower bed', () => flowers(0), -4.9, 5.4], ['Palm tree', () => palm(3.4), 14.6, 3.6], ['Lantern', () => lantern('#e8563c'), 5.8, 5], ['Flower bed', () => flowers(2), 6, -6.6],
-  ['Mango tree', () => tree('#4e9a47'), -14.8, 4.6], ['Lantern', () => lantern('#f2b13a'), -6.6, -4.6], ['Flower bed', () => flowers(1), 2.2, 8.6], ['Palm tree', () => palm(4, -.14), 7.6, -12],
-  ['Blossom tree', () => tree('#ef9fb4'), -7.2, 12.4], ['Lantern', () => lantern('#e8563c'), 6.6, -3.4], ['Flower bed', () => flowers(3), -6.4, -12.4], ['Blossom tree', () => tree('#f2b6c5'), 9.4, 12.2],
+  ['Rose parterre', () => parterre('#d8456a'), -11.2, 7.5], ['Lemon tree', lemon, -7.6, -7.2], ['Marble statue', statue, 11.6, 8], ['Lemon tree', lemon, 7.6, -7.2],
+  ['Cypress', () => cypress(5), -12.4, 14], ['Rose parterre', () => parterre('#e8b93a'), 10.5, -12.8], ['Obelisk', obelisk, -10, -12.4], ['Cypress', () => cypress(5), 12.4, 14],
+  ['Marble statue', statue, -7.6, -18.5], ['Umbrella pine', pine, 14.6, -20.5], ['Rose parterre', () => parterre('#8a4b86'), 0, 13.2], ['Umbrella pine', pine, -14.8, -20.5],
 ];
 export const LETTERS_PER_ORNAMENT = 5;
 export const ornamentName = i => ORNAMENTS[i]?.[0] ?? null;
 
+/** Pavement after Michelangelo's Campidoglio: an interlaced twelve-point star. */
+function pavement() {
+  const S = 1024, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), m = S / 2;
+  g.fillStyle = '#d9b48c'; g.fillRect(0, 0, S, S);
+  const petal = (n, R, bow, off) => { for (let i = 0; i < n; i++) { const a = i * 2 * Math.PI / n + off, b = a + Math.PI * 2 / n * 3, mid = (a + b) / 2; g.beginPath(); g.moveTo(m + Math.cos(a) * R, m + Math.sin(a) * R); g.quadraticCurveTo(m + Math.cos(mid) * R * bow, m + Math.sin(mid) * R * bow, m + Math.cos(b) * R, m + Math.sin(b) * R); g.stroke(); } };
+  g.fillStyle = '#c99c76'; g.beginPath(); g.arc(m, m, S * .43, 0, 7); g.fill();
+  g.strokeStyle = '#f6ead0'; g.lineWidth = 11; petal(12, S * .43, -.12, 0); petal(12, S * .43, .32, Math.PI / 12);
+  g.lineWidth = 16; for (const r of [.465, .43, .13]) { g.beginPath(); g.arc(m, m, S * r, 0, 7); g.stroke(); }
+  g.fillStyle = '#d9b48c'; g.beginPath(); g.arc(m, m, S * .12, 0, 7); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function sky() {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+  const g = c.getContext('2d'), f = g.createLinearGradient(0, 0, 0, 256);
+  [[0, '#7fa8b5'], [.5, '#a9c4bd'], [1, '#6f9f9c']].forEach(([p, k]) => f.addColorStop(p, k));
+  g.fillStyle = f; g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const facing = p => Math.PI / 4 + (p.b > 15 || !p.r ? -p.r * .012 : -Math.sign(p.r) * .38) * -1;
+const PILE = 90, BIG = 1.2;
+
 export function buildTown(scene) {
-  const buildings = {}, clouds = [];
-  const flat = (mesh, y) => { mesh.position.y = y; mesh.castShadow = false; return mesh; };
-  scene.add(flat(cyl(19.4, 19.4, .1, '#dff0e4', undefined, 72), -1.72), flat(cyl(18.5, 17.6, 1.5, '#b9794c', undefined, 72), -.85), flat(cyl(18.6, 18.5, .3, '#8dba5c', undefined, 72), -.15));
-
-  // Laterite paths
-  const path = (a, b, w) => {
-    const from = spot(...a), to = spot(...b), d = to.clone().sub(from), m = box(w, .06, +d.length().toFixed(2), '#d08a5c');
-    m.position.copy(from.add(to).multiplyScalar(.5)); m.position.y = .02; m.rotation.y = Math.atan2(d.x, d.z); m.castShadow = false; scene.add(m);
-  };
-  path([0, -18.2], [0, 0], 3.4);
-  for (const { r, b } of Object.values(PLACES)) if (r !== PLACES.guard.r) path([0, b * .15], [r * .9, b * .9], 1.5);
-  scene.add(flat(cyl(7.4, 7.4, .1, '#e0a474', undefined, 48), .03), flat(cyl(6.9, 6.9, .1, '#ecc08f', undefined, 48), .05));
-
-  for (const [role, p] of Object.entries(PLACES)) {
-    const g = BUILD[role]();
-    g.position.copy(role === 'guard' ? spot(0, -11.4) : spot(p.r, p.b));
-    g.rotation.y = role === 'guard' ? Math.PI / 4 : p.r < 0 ? Math.PI / 2 - .2 : .2;
-    if (role === 'owl') g.rotation.y = Math.PI / 4 + .3;
-    if (role === 'banker') g.rotation.y = Math.PI / 4 - .3;
-    g.userData.role = role; bake(g);
-    scene.add(g);
-    buildings[role] = g;
+  scene.background = sky();
+  const still = m => { m.castShadow = false; return m; }, on = (o, r, b, y = 0) => { o.position.copy(spot(r, b, y)); scene.add(o); return o; };
+  // Terrace in the water, ringed by the city wall
+  scene.add(still(cyl(33.4, 33.4, .1, '#c6dbcf', [0, -1.75, 0], 96)), still(cyl(32.3, 32.9, 1.7, '#cbb086', [0, -.95, 0], 96)), still(cyl(32.3, 32.3, .16, '#a3ad63', [0, -.08, 0], 96)));
+  const wall = group();
+  for (let i = 0; i < 72; i++) {
+    const a = i / 72 * Math.PI * 2, x = Math.cos(a) * 31.6, z = Math.sin(a) * 31.6, front = Math.abs(a - Math.PI / 4);
+    if (front < .1) continue;
+    wall.add(put(box(2.8, .8, .5, '#dcc39a'), { at: [x, .4, z], rot: [0, Math.PI / 2 - a, 0] }), put(box(1.1, .3, .52, '#dcc39a'), { at: [x, .92, z], rot: [0, Math.PI / 2 - a, 0] }));
+    if (i % 9 === 4) wall.add(cyl(.95, 1.05, 2, STONE, [x, 1, z], 14), cone(1.2, 1.1, '#b9542f', [x, 2.5, z], 14));
   }
-  // Red pillar box: the heart of a post town
-  const post = group(cyl(1, 1.1, .3, '#d9c8a2', [0, .15, 0]), cyl(.5, .5, 1.7, '#cf2f24', [0, 1.1, 0]), cyl(.6, .6, .16, '#cf2f24', [0, 2, 0]), dome(.52, '#cf2f24', [0, 2.06, 0]), box(.5, .09, .1, '#1b1922', [0, 1.6, .47]));
-  post.position.copy(spot(0, 8.6)); post.rotation.y = Math.PI / 4; scene.add(bake(post));
+  scene.add(bake(wall));
 
-  for (const [make, r, b] of [[() => palm(4.2), -16.2, 1.6], [() => palm(3.6, -.18), 16.6, 1], [() => tree('#5b9a48'), 0, 15.6], [() => palm(3.8, .1), -13, -8.6], [() => tree('#6ba550'), 13.6, -6.4], [() => tree('#4e8f45'), -11.8, 12.2]]) { const o = bake(make()); o.position.copy(spot(r, b)); scene.add(o); }
+  const roads = group();
+  const road = (a, b, w) => { const f = spot(...a), t = spot(...b), d = t.clone().sub(f); roads.add(put(box(w, .06, d.length(), '#dcc094'), { at: f.clone().add(t).multiplyScalar(.5).setY(.02).toArray(), rot: [0, Math.atan2(d.x, d.z), 0] })); };
+  road([0, -31.8], [0, 0], 4);
+  for (const p of Object.values(PLACES)) {
+    if (!p.r) continue;
+    if (p.b > 15) { road([p.r * .3, 4], [p.r, p.b - 5.6], 2.2); roads.add(put(cyl(1, 1, .05, '#e2c9a0', undefined, 40), { at: spot(p.r, p.b - 4.6, .045).toArray(), rot: [0, Math.PI / 4, 0], scale: [5.4, 1, 3.6] })); }
+    else { road([0, p.b * .4], [p.r * .8, p.b - 2.6], 3); roads.add(put(cyl(1, 1, .05, '#e2c9a0', undefined, 40), { at: spot(p.r * .74, p.b - 1.7, .045).toArray(), rot: [0, Math.PI / 4, 0], scale: [6.6, 1, 3.4] })); }
+  }
+  scene.add(still(bake(roads)));
+  roads.traverse(o => { o.castShadow = false; });
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(9.4, 72), new THREE.MeshLambertMaterial({ map: pavement() }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = .1; floor.receiveShadow = true; scene.add(floor);
 
-  const ornaments = ORNAMENTS.map(([, make, r, b]) => { const o = bake(make()); o.position.copy(spot(r, b)); o.scale.setScalar(.001); o.visible = false; scene.add(o); return o; });
+  // Fountain
+  on(bake(group(cyl(2.1, 2.3, .5, STONE, [0, .25, 0], 8), cyl(1.8, 1.8, .06, '#79aeb0', [0, .5, 0], 8), cyl(.3, .45, 1.3, PALE, [0, 1, 0], 12), cyl(1.05, .4, .35, PALE, [0, 1.75, 0], 20), cyl(.92, .92, .05, '#8fc0c0', [0, 1.92, 0], 20), cyl(.16, .24, .8, PALE, [0, 2.2, 0], 10), cyl(.5, .2, .22, PALE, [0, 2.65, 0], 16), ball(.2, GOLD, [0, 2.95, 0]))), 0, 1.4, .1);
+  for (const [make, r, b] of [[() => cypress(5), -26.4, 14], [() => cypress(4.4), -28, 11.6], [() => cypress(5), 26.4, 14], [() => cypress(4.4), 28, 11.6], [pine, 0, 28.6], [() => cypress(4.6), 11.6, 27], [() => cypress(4.6), -12, 27], [pine, -27, -11], [pine, 27.4, -10.6], [() => cypress(3.6), -5, -27.6], [() => cypress(3.6), 5.4, -28.2]]) on(bake(make()), r, b);
 
-  const litter = Array.from({ length: 40 }, (_, i) => {
-    const a = i * 2.39996, d = 7.6 + (i * 7 % 13) * .5;
-    const o = put(group(box(.5, .04, .34, '#fffaf0'), box(.12, .05, .1, '#d8452e')), { rot: [0, i * 1.7, (i % 3 - 1) * .08] });
-    o.position.copy(spot(Math.cos(a) * d * 1.1, Math.sin(a) * d * .9 - .5, .08)); scene.add(o); return o;
-  });
-  for (const [x, y, z, s] of [[-16, 13, -14, 1.1], [8, 15, -24, .9]]) {
-    const c = put(group(ball(1.1, '#ffffff'), ball(.8, '#ffffff', [1.1, -.2, 0]), ball(.75, '#ffffff', [-1.1, -.25, 0])), { at: [x, y, z], scale: s });
+  const ornaments = ORNAMENTS.map(([, make, r, b]) => { const o = on(bake(make()), r, b); o.rotation.y = Math.PI / 4; o.scale.setScalar(.001); o.visible = false; return o; });
+
+  const places = {}, one = new THREE.Object3D(), clouds = [];
+  for (const [role, p] of Object.entries(PLACES)) {
+    const g = new THREE.Group(); g.userData.role = role; on(g, p.r, p.b); g.rotation.y = facing(p); g.scale.setScalar(BIG);
+    const heap = new THREE.InstancedMesh(new THREE.BoxGeometry(.56, .06, .38), new THREE.MeshLambertMaterial(), PILE);
+    for (let i = 0; i < PILE; i++) {
+      const layer = Math.sqrt(1 - i / PILE), a = i * 2.39996, d = 1.15 * layer * Math.sqrt((i * .618) % 1);
+      one.position.set(Math.cos(a) * d, .06 + (i / PILE) * 1.25 * (1.2 - d / 1.4), Math.sin(a) * d); one.rotation.set(Math.sin(i) * .25, i * 1.3, Math.cos(i * 1.7) * .25); one.updateMatrix();
+      heap.setMatrixAt(i, one.matrix); heap.setColorAt(i, new THREE.Color(['#fffaf0', '#f3e2c0', '#fffaf0', '#ecd0b0', '#dfe6e0'][i % 5]));
+    }
+    heap.castShadow = heap.receiveShadow = true; heap.frustumCulled = false; heap.count = 0;
+    const side = p.b > 15 ? [p.r + 4.6, p.b - 3.6] : p.r ? [p.r - Math.sign(p.r) * 2.6, p.b - 6] : [5.6, p.b + 1.6];
+    on(heap, ...side); places[role] = { group: g, heap, level: 0, state: null };
+  }
+  for (const [x, y, z, s] of [[-34, 14, -20, 1.5], [14, 17, -44, 1.3]]) {
+    const c = put(group(ball(1.1, '#fff8ea'), ball(.8, '#fff8ea', [1.1, -.2, 0]), ball(.75, '#fff8ea', [-1.1, -.25, 0])), { at: [x, y, z], scale: s });
     c.children.forEach(m => { m.castShadow = m.receiveShadow = false; }); scene.add(c); clouds.push(c);
   }
 
-  // The backlog, as a heap of envelopes round the pillar box
-  const HEAP = 320, heap = new THREE.InstancedMesh(new THREE.BoxGeometry(.62, .07, .42), new THREE.MeshLambertMaterial(), HEAP), one = new THREE.Object3D(), middle = spot(0, 8.6);
-  for (let i = 0; i < HEAP; i++) {
-    const layer = Math.sqrt(1 - i / HEAP), a = i * 2.39996, d = .75 + 1.9 * layer * Math.sqrt((i * .618) % 1);
-    one.position.set(middle.x + Math.cos(a) * d, .06 + (i / HEAP) * 1.5 * (1.25 - d / 2.7), middle.z + Math.sin(a) * d);
-    one.rotation.set(Math.sin(i) * .25, i * 1.3, Math.cos(i * 1.7) * .25); one.updateMatrix(); heap.setMatrixAt(i, one.matrix);
-    heap.setColorAt(i, new THREE.Color(['#fffaf0', '#f7ecd2', '#f3d9b5', '#fffaf0', '#dfe9ea'][i % 5]));
-  }
-  heap.castShadow = heap.receiveShadow = true; heap.count = 0; heap.frustumCulled = false; scene.add(heap);
-
-  let grown = 0, most = 1;
+  let grown = 0;
+  const swap = (p, key, made) => { if (p[key]) { p.group.remove(p[key]); p[key].traverse(o => o.userData.baked && o.geometry.dispose()); } p[key] = made && bake(made); if (made) p.group.add(p[key]); };
   return {
-    buildings, clouds,
-    setHeap(n) { most = n ? Math.max(most, n) : 1; heap.count = n ? Math.max(3, Math.round(HEAP * n / most)) : 0; },
-    setLitter(n) { litter.forEach((o, i) => { o.visible = i < n; }); },
+    places, clouds,
+    /** facts: per kind of mail { level: 1..3, pile: 0..1, state: 'urgent' | 'clear' | null } */
+    setPlaces(facts) {
+      for (const [role, p] of Object.entries(places)) {
+        const { level = 1, pile = 0, state = null } = facts[role] ?? {};
+        if (level !== p.level) { swap(p, 'building', BUILD[role](level)); if (p.level) p.pop = 1; p.level = level; p.top = new THREE.Box3().setFromObject(p.building).max.y; }
+        if (state !== p.state) { swap(p, 'dress', dressing(role, state)); p.state = state; }
+        p.heap.scale.setScalar(1 + pile * .75); p.heap.count = pile ? Math.max(4, Math.round(PILE * pile)) : 0;
+      }
+    },
     setGrowth(cleared, now = false) { grown = Math.min(ornaments.length, Math.floor(cleared / LETTERS_PER_ORNAMENT)); if (now) ornaments.forEach((o, i) => { o.scale.setScalar(i < grown ? 1 : .001); o.visible = i < grown; }); },
     tick(dt) {
-      ornaments.forEach((o, i) => {
-        const goal = i < grown ? 1 : .001, s = o.scale.x + (goal - o.scale.x) * Math.min(1, dt * 4);
-        o.scale.setScalar(s); o.visible = s > .02;
-      });
+      ornaments.forEach((o, i) => { const goal = i < grown ? 1 : .001, s = o.scale.x + (goal - o.scale.x) * Math.min(1, dt * 4); o.scale.setScalar(s); o.visible = s > .02; });
+      for (const p of Object.values(places)) if (p.pop) { p.pop = Math.max(0, p.pop - dt * 1.6); const k = 1 - Math.sin(p.pop * Math.PI) * .12; p.group.scale.set(BIG / Math.sqrt(k), BIG * k, BIG / Math.sqrt(k)); if (!p.pop) p.group.scale.setScalar(BIG); }
     },
   };
 }

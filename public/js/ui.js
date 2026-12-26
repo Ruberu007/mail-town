@@ -24,3 +24,13 @@ export function ask(title, lines, yes, act) {
   d.showModal();
 }
 export function closeButton(onclick) { const b = el('button', { className: 'close', textContent: '×', onclick }); b.setAttribute('aria-label', 'Close'); return b; }
+
+const painted = new Map();
+/** The visitor's portrait in a gilt frame. */
+export function frame(stage, visitor) {
+  if (!stage) return null;
+  const key = `${visitor.role}|${visitor.name}|${visitor.urgent}`;
+  if (!painted.has(key)) { const c = document.createElement('canvas'); stage.portrait(visitor, c); painted.set(key, c); if (painted.size > 60) painted.delete(painted.keys().next().value); }
+  const box = el('div', { className: 'frame' }, painted.get(key)); box.setAttribute('aria-hidden', 'true');
+  return box;
+}

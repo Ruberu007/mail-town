@@ -1,4 +1,4 @@
-import { $, el, fill, plural, button, when, toast, ask, closeButton } from './ui.js';
+import { $, el, fill, plural, button, when, toast, ask, closeButton, frame } from './ui.js';
 import { PLACES } from './places.js';
 
 const AGE_NAMES = { 7: 'Older than a week', 30: 'Older than a month', 180: 'Older than 6 months', 365: 'Older than a year' };
@@ -16,7 +16,7 @@ export class BacklogView {
   get sorting() { return this.data.phase === 'counting' || this.data.phase === 'sorting'; }
 
   async enter() {
-    this.active = true; this.draw();
+    this.active = true; this.lookedAt = undefined; this.draw();
     try { this.take(await this.request('/api/backlog')); } catch (e) { return this.trouble(e); }
     if (this.data.phase === 'idle') await this.scan(); else this.poll();
   }
@@ -98,6 +98,18 @@ export class BacklogView {
   }
   key(k) { return { z: () => this.undo(), n: () => this.step(1), p: () => this.step(-1), arrowdown: () => this.step(1), arrowup: () => this.step(-1), escape: () => (this.selected ? this.close() : this.place && this.filter(this.place)), ...(this.crowd && { a: () => this.archive(), o: () => this.open() }) }[k]; }
 
+  visitorOf(c) { return { key: 'old|' + c.key, pick: c.key, name: c.name, role: c.role, urgent: false, latest: 0, count: c.count }; }
+  /** Size from the most letters ever seen for a place, the pile from what is left there. */
+  facts() {
+    const out = {}; this.most ??= {};
+    for (const c of this.data.crowds) (out[c.role] ??= { waiting: 0 }).waiting += c.count;
+    for (const role of Object.keys(PLACES)) {
+      const f = out[role] ??= { waiting: 0 }, most = this.most[role] = Math.max(this.most[role] ?? 0, f.waiting);
+      Object.assign(f, { level: most > 500 ? 3 : most > 60 ? 2 : 1, pile: f.waiting ? Math.min(1, .08 + Math.sqrt(f.waiting / 1500)) : 0, state: most && !f.waiting && !this.sorting ? 'clear' : null });
+    }
+    return out;
+  }
+
   draw({ polled = false } = {}) {
     if (!this.active) return;
     const d = this.data, all = this.visible, list = $('list');
@@ -119,9 +131,11 @@ export class BacklogView {
     const stage = this.stage();
     if (stage) {
       stage.select(this.selected);
-      stage.sync(all.map(c => ({ key: 'old|' + c.key, pick: c.key, name: c.name, role: c.role, urgent: false, latest: 0, count: c.count })), { crowds: true });
       stage.select(this.selected && 'old|' + this.selected);
-      stage.town.setLitter(0); stage.town.setHeap(d.phase === 'counting' ? d.total : d.left);
+      stage.sync(all.map(c => this.visitorOf(c)), { crowds: true });
+      stage.setPlaces(this.facts());
+      const row = d.crowds.find(c => c.key === this.selected), where = row?.role ?? this.place;
+      if (where !== this.lookedAt) { this.lookedAt = where; if (where) stage.focus(where); else stage.whole(); }
     }
     if (!polled || !this.crowd) this.card();
     stage?.setCover($('talk').hidden ? 0 : $('talk').offsetHeight + 20);
@@ -133,7 +147,7 @@ export class BacklogView {
     const cast = PLACES[row.role], close = closeButton(() => this.close());
     if (!c) return fill(box, close, el('h3', { textContent: row.name }), el('p', { textContent: this.busy ? 'Working…' : 'Checking these letters…' }));
     const count = c.ages.find(a => a.days === this.days).count, choices = c.ages.filter((a, i) => a.count && a.count !== c.ages[i + 1]?.count);
-    fill(box, close,
+    fill(box, close, frame(this.stage(), this.visitorOf(row)),
       el('div', { className: 'who' }, el('span', {}, el('b', { textContent: c.name }), ` ${cast.who}`), el('span', { textContent: plural(c.count, 'old letter') })),
       el('p', { className: 'hello', textContent: CAREFUL.has(c.role) ? 'These may matter. Look before you clear.' : 'We have been waiting for ages.' }),
       el('ul', { className: 'samples' }, ...c.samples.map(s => el('li', {}, el('span', { textContent: s.subject }), el('time', { textContent: when(s.date) })))),

@@ -7,9 +7,10 @@ await cp('public', out, { recursive: true }); await cp('shared', `${out}/shared`
 for (const f of ['demo.js', 'gmail.js', 'backlog.js', 'demo-backlog.js']) await cp(`src/${f}`, `${out}/src/${f}`);
 for (const f of ['three.module.js', 'three.core.js']) await cp(`node_modules/three/build/${f}`, `${out}/vendor/${f}`);
 await cp('node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2', `${out}/fonts/bricolage-grotesque-latin-standard-normal.woff2`);
+await cp('node_modules/@fontsource-variable/eb-garamond/files/eb-garamond-latin-wght-normal.woff2', `${out}/fonts/eb-garamond-latin-wght-normal.woff2`);
 const edit = async (f, ...pairs) => { let s = await readFile(`${out}/${f}`, 'utf8'); for (const [a, b] of pairs) { if (!s.includes(a)) throw new Error(`${f}: ${a} not found`); s = s.replaceAll(a, b); } await writeFile(`${out}/${f}`, s); };
 await edit('index.html', ['href="/', 'href="'], ['<title>Mail Town</title>', '<title>Mail Town</title>\n<meta name="claude:search" content="Mail Town demo: an email inbox shown as a small 3D post town. Each sender is a character who walks in with letters to keep, archive or undo. All letters are invented.">'], ['<script type="module" src="/js/main.js">', '<script type="module" src="js/demo-api.js"></script>\n<script type="module" src="js/main.js">']);
-await edit('style.css', ['url(/fonts/', 'url(fonts/']);
+await edit('style.css', ['url(/fonts/', 'url(fonts/'], ['url(/fonts-title/', 'url(fonts/']);
 await edit('js/kit.js', ["'/vendor/", "'../vendor/"]);
 await edit('js/state.js', ["'../../shared/", "'../shared/"]);
 await writeFile(`${out}/js/demo-api.js`, `import { demoMails, demoReceipts, demoReveal } from '../src/demo.js';
