@@ -153,7 +153,7 @@ const askArchiving = () => ask('Let Mail Town move letters?', ['Mail Town can on
 async function openMine() {
   if (busy) return;
   busy = true; draw(); $('waiting').textContent = 'Asking Claude for your Gmail…';
-  try { await host.connect(); } catch (e) { busy = false; draw(); return ask('Your Gmail did not open', [e.message], null); }
+  try { await host.connect(); } catch (e) { busy = false; draw(); return ask('Your Gmail did not open', [e.message, e.detail ? `If it keeps happening, pass on this code: ${e.detail}` : ''].filter(Boolean), 'Try again', openMine); }
   busy = false; status.connected = status.canArchive = true;
   if (mode === 'backlog') setMode('daily');
   await start(false);

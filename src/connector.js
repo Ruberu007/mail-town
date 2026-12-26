@@ -1,7 +1,23 @@
 import { classify, cleanText } from '../shared/classify.js';
 import { hideSecrets } from './gmail.js';
 
-const problem = (message, code) => Object.assign(new Error(message), { code, known: true });
+const problem = (message, code, detail = code) => Object.assign(new Error(message), { code, detail, known: true });
+const EXPECTED = new Set(['threads', 'nextPageToken', 'resultCountEstimate', 'omittedContent', 'account_mail_notice']);
+
+/** Finds the answer wherever the connector put it. An answer nobody understands is an error, not an empty inbox. */
+export function answerIn(result) {
+  const tries = [result?.structuredContent, result?.payload, ...(Array.isArray(result?.content) ? result.content.map(c => c?.text ?? c?.json) : [])];
+  let empty = null, seen = [];
+  for (let t of tries) {
+    if (typeof t === 'string') { const cut = t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1); try { t = JSON.parse(cut); } catch { if (t.trim()) seen.push('text'); continue; } }
+    if (!t || typeof t !== 'object') continue;
+    if (!Array.isArray(t.threads) && t.result && typeof t.result === 'object') t = t.result;
+    if (Array.isArray(t.threads)) return t;
+    if (Object.keys(t).every(k => EXPECTED.has(k))) empty ??= t; else seen.push(...Object.keys(t).slice(0, 4));
+  }
+  if (empty) return empty;
+  throw problem('Gmail answered in a way Mail Town does not understand yet.', 'SHAPE', `answer: ${seen.join(', ') || 'nothing'}`.slice(0, 80));
+}
 const WHY = {
   server_not_connected: ['Gmail is not connected to your Claude account yet. In Claude, open Settings, then Connectors, and connect Gmail.', 'NO_GMAIL'],
   needs_reauth: ['Claude needs you to sign in to Gmail again. Open Settings, then Connectors, and reconnect Gmail.', 'NO_GMAIL'],
@@ -15,13 +31,13 @@ WHY.server_not_found = WHY.server_not_connected; WHY.consent_required = WHY.not_
 
 /** Mail Town's Gmail, through the reader's own connection in Claude. A letter here is a whole conversation. */
 export class ConnectorGmail {
-  constructor({ mcp, server = 'Gmail', now = Date.now, wait = ms => new Promise(r => setTimeout(r, ms)) }) { Object.assign(this, { mcp, server, now, wait, texts: new Map(), account: null }); }
+  constructor({ mcp, server = 'Gmail', now = Date.now, wait = ms => new Promise(r => setTimeout(r, ms)) }) { Object.assign(this, { mcp, server, now, wait, texts: new Map(), account: null, size: 25 }); }
 
   async read(input) {
-    for (let again = false; ; again = true) {
-      try { return (await this.mcp.callTool(this.server, 'search_threads', input, { cache: false })).payload ?? {}; }
+    for (let again = false; ;) {
+      try { return answerIn(await this.mcp.callTool(this.server, 'search_threads', input, { cache: false })); }
       catch (e) {
-        if (e?.retryable && !again) { await this.wait(Math.min(60_000, e.retryAfterMs ?? 1500)); continue; }
+        if (e?.retryable && !again) { again = true; await this.wait(Math.min(60_000, e.retryAfterMs ?? 1500)); continue; }
         throw this.explain(e);
       }
     }
@@ -31,7 +47,7 @@ export class ConnectorGmail {
     try { await this.mcp.callTool(this.server, tool, { threadId, labelIds: ['INBOX'] }, { cache: false }); }
     catch (e) { throw this.explain(e); }
   }
-  explain(e) { if (e?.known) return e; const [text, code] = WHY[e?.code] ?? ['Gmail could not do that just now. Try again in a moment.', 'GMAIL']; return problem(text, code); }
+  explain(e) { if (e?.known) return e; const [text, code] = WHY[e?.code] ?? ['Gmail could not do that just now. Try again in a moment.', 'GMAIL']; return problem(text, code, String(e?.code ?? e?.name ?? 'unknown').slice(0, 60)); }
 
   toMail(thread) {
     const all = [...(thread.messages ?? [])].sort((a, b) => Number(b.internalDate ?? 0) - Number(a.internalDate ?? 0));
@@ -50,17 +66,22 @@ export class ConnectorGmail {
     return hideSecrets(mail);
   }
   async list(query, token) {
-    const got = await this.read({ query, pageSize: 50, view: 'THREAD_VIEW_MINIMAL', ...(token && { pageToken: token }) });
-    return { mails: (got.threads ?? []).map(t => this.toMail(t)).filter(Boolean), next: got.nextPageToken ?? null };
+    for (;;) {
+      try {
+        const got = await this.read({ query, pageSize: this.size, view: 'THREAD_VIEW_MINIMAL', ...(token && { pageToken: token }) });
+        return { mails: (got.threads ?? []).map(t => this.toMail(t)).filter(Boolean), next: got.nextPageToken ?? null };
+      } catch (e) { if (e.detail !== 'response_too_large' || this.size <= 5) throw e; this.size = Math.max(5, Math.floor(this.size / 2)); }
+    }
   }
 
   async listDaily(days) {
-    const q = `in:inbox newer_than:${days}d`, one = await this.list(q), two = one.next ? await this.list(q, one.next) : { mails: [], next: null };
-    return { account: this.account ?? 'Your Gmail', mails: [...new Map([...one.mails, ...two.mails].map(m => [m.id, m])).values()], more: Boolean(two.next) };
+    const found = new Map(); let token = null;
+    do { const page = await this.list(`in:inbox newer_than:${days}d`, token); page.mails.forEach(m => found.set(m.id, m)); token = page.next; } while (token && found.size < 100);
+    return { account: this.account ?? 'Your Gmail', mails: [...found.values()], more: Boolean(token) };
   }
   async receiptsThisMonth() {
     const d = new Date(this.now()), q = `from:noreply@uber.com after:${Math.floor(new Date(d.getFullYear(), d.getMonth(), 1) / 1000)}`, out = [];
-    for (let token = null, i = 0; i < 6; i++) { const page = await this.list(q, token); out.push(...page.mails); token = page.next; if (!token) break; }
+    for (let token = null, i = 0; i < 12; i++) { const page = await this.list(q, token); out.push(...page.mails); token = page.next; if (!token) break; }
     return out.filter(m => m.role === 'driver');
   }
   page(token) { return this.list('in:inbox -is:starred older_than:7d', token); }

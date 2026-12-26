@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ConnectorGmail } from '../src/connector.js';
+import { ConnectorGmail, answerIn } from '../src/connector.js';
 import { PagedBacklog } from '../src/backlog-paged.js';
 import { memoryStore } from '../src/backlog.js';
 
@@ -40,11 +40,22 @@ test('each problem says what to do, never the raw detail', async () => {
 test('the paged backlog stops, carries on, clears by age and undoes', async () => {
   const all = Array.from({ length: 130 }, (_, i) => thread('t' + i, i % 3 ? 'ads@shop.test' : 'news@paper.test', 's', { internalDate: String(NOW - (i < 60 ? 10 : 400) * DAY) }));
   const moved = new Set();
-  const { gmail } = fake((tool, i) => { if (tool === 'unlabel_thread') return void moved.add(i.threadId); if (tool === 'label_thread') return void moved.delete(i.threadId); const at = Number(i.pageToken ?? 0); return { threads: all.slice(at, at + 50), nextPageToken: at + 50 < all.length ? String(at + 50) : undefined }; });
+  const { gmail } = fake((tool, i) => { if (tool === 'unlabel_thread') return void moved.add(i.threadId); if (tool === 'label_thread') return void moved.delete(i.threadId); const at = Number(i.pageToken ?? 0), to = at + i.pageSize; return { threads: all.slice(at, to), nextPageToken: to < all.length ? String(to) : undefined }; });
   const b = new PagedBacklog({ gmail: { page: t => gmail.page(t), archive: i => gmail.archive(i), restore: i => gmail.restore(i) }, store: memoryStore(), now: () => NOW, chunk: 100 });
   await b.scan(); assert.equal(b.snapshot().phase, 'paused'); assert.equal(b.snapshot().total, 100);
   await b.scan(); assert.equal(b.snapshot().phase, 'done'); assert.deepEqual(b.snapshot().crowds.map(c => c.count), [86, 44]);
   const { key } = b.snapshot().crowds[0], open = await b.open(key), old = open.ages.find(a => a.days === 365).count;
   assert.equal((await b.archive(key, 365)).count, old); assert.equal(moved.size, old);
   await b.undo(); assert.equal(moved.size, 0); assert.equal(b.snapshot().crowds[0].count, 86);
+});
+test('finds the answer in any form, and never mistakes a strange one for an empty inbox', () => {
+  const a = { threads: [{ id: '1' }] }, text = JSON.stringify(a);
+  for (const r of [{ payload: a }, { payload: text }, { structuredContent: a }, { payload: 'A notice', content: [{ type: 'text', text: 'A notice' }, { type: 'text', text }] }, { content: [{ type: 'text', text: 'Note: ' + text }] }, { payload: { result: a } }]) assert.equal(answerIn(r).threads.length, 1);
+  assert.deepEqual(answerIn({ payload: {} }), {});
+  assert.throws(() => answerIn({ payload: { hello: 1 } }), e => e.code === 'SHAPE' && /hello/.test(e.detail));
+  assert.throws(() => answerIn({ payload: 'sorry' }), /does not understand/); assert.throws(() => answerIn(undefined), /does not understand/);
+});
+test('an answer that is too large is asked for in smaller parts', async () => {
+  const { gmail, calls } = fake((t, i) => (i.pageSize > 10 ? err('response_too_large') : { threads: [thread('a', 'a@b.test', 'x')] }));
+  assert.equal((await gmail.listDaily(1)).mails.length, 1); assert.deepEqual(calls.map(c => c[1].pageSize), [25, 12, 6]);
 });
