@@ -1,18 +1,9 @@
+import { $, el, fill, plural, button, when, toast, ask, closeButton } from './ui.js';
+import { BacklogView } from './backlog.js';
 import { TownState } from './state.js';
-import { Stage, PLAZA_SIZE } from './stage.js';
+import { Stage } from './stage.js';
 import { PLACES } from './places.js';
 import { LETTERS_PER_ORNAMENT, ornamentName } from './town.js';
-
-const $ = id => document.getElementById(id);
-/** Small element builder. Text always goes in as text, never as HTML. */
-function el(tag, props = {}, ...kids) {
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...kids.filter(k => k != null && k !== false));
-  return e;
-}
-/** Replace children, skipping anything conditional that was false. */
-const fill = (box, ...kids) => box.replaceChildren(...kids.filter(Boolean));
-const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
 
 let failed = false, demo = false, status = {}, stage = null, state, busy = false;
 let selected = null, letterIndex = 0, place = null, days = 1;
@@ -32,17 +23,23 @@ const api = {
   restore: ids => (demo ? null : request('/api/restore', { ids })),
 };
 
-let toastTimer;
-function toast(text, bad = false) {
-  const t = $('toast');
-  t.textContent = text; t.className = bad ? 'bad' : ''; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, bad ? 8000 : 3000);
-}
 function trouble(e) {
   toast(e.message, true);
-  if (e.code === 'SIGNED_OUT') { status.connected = false; draw(); }
+  if (e.code === 'SIGNED_OUT') { status.connected = false; if (mode === 'backlog') setMode('daily'); else draw(); }
   if (e.code === 'READ_ONLY') askArchiving();
 }
+
+let mode = 'daily';
+const backlog = new BacklogView({ request, trouble, stopVisiting, stage: () => stage, account: () => state.account, isDemo: () => demo, may: () => demo || status.canArchive || (askArchiving(), false) });
+function setMode(to) {
+  if (mode === to) return;
+  mode = to; selected = place = null; $('talk').hidden = true;
+  if (mode === 'backlog') { $('days').hidden = true; backlog.enter(); } else { backlog.leave(); $('bar').hidden = $('connect').hidden = false; $('bar').max = LETTERS_PER_ORNAMENT; greet(); }
+  draw();
+}
+
+/** Wide screens open on the first visitor; phones keep the town in view. */
+function greet() { if (matchMedia('(min-width: 761px)').matches) selected = state.visitors[0]?.key ?? null; }
 
 const visitor = () => state.visitors.find(v => v.key === selected);
 
@@ -87,23 +84,17 @@ function open(mail) {
   if (demo) return toast('This is a demo letter, so there is nothing to open.');
   window.open(mail.gmailUrl, '_blank', 'noopener');
 }
-function stopVisiting(mail) {
-  ask(`Stop ${mail.from.name || mail.from.email} from visiting?`,
+function stopVisiting(name, link) {
+  ask(`Stop ${name} from visiting?`,
     demo ? ['With real mail, this opens the sender’s own unsubscribe page in a new tab.']
-      : [`This opens the sender’s unsubscribe page at ${new URL(mail.unsubscribe).hostname}. Finish there. Until you do, their mail keeps coming.`],
-    demo ? 'Got it' : 'Open unsubscribe page', () => { if (!demo) window.open(mail.unsubscribe, '_blank', 'noopener,noreferrer'); });
+      : [`This opens the sender’s unsubscribe page at ${new URL(link).hostname}. Finish there. Until you do, their mail keeps coming.`],
+    demo ? 'Got it' : 'Open unsubscribe page', () => { if (!demo) window.open(link, '_blank', 'noopener,noreferrer'); });
 }
 async function reveal(mail, target) {
   try { target.textContent = (await request(`/api/reveal?id=${mail.id}`)).text; } catch (e) { trouble(e); }
 }
 
 // ---- dialogs ----
-function ask(title, lines, yes, act) {
-  const d = $('dialog');
-  fill(d, el('h2', { id: 'dialog-title', textContent: title }), ...lines.map(l => (typeof l === 'string' ? el('p', { textContent: l }) : l)),
-    el('div', { className: 'row' }, yes && el('button', { className: 'main', textContent: yes, onclick: () => { d.close(); act(); } }), el('button', { textContent: yes ? 'Cancel' : 'Close', onclick: () => d.close() })));
-  d.showModal();
-}
 const askArchiving = () => ask('Turn on archiving?', ['Mail Town can only read your mail right now. Google will ask you to let it make changes too.', 'Google’s wording is broad, but Mail Town only ever moves letters out of the inbox or back in. It has no delete.'], 'Continue to Google', () => { location.href = '/auth/start?write=1'; });
 function connect() {
   if (status.connected && !demo) return ask('Disconnect Gmail?', ['Your sign-in is removed from this computer. Nothing changes in Gmail.'], 'Disconnect', async () => { try { await request('/api/disconnect', {}); location.reload(); } catch (e) { trouble(e); } });
@@ -114,9 +105,11 @@ function connect() {
 
 // ---- drawing ----
 function draw() {
+  $('account').textContent = demo ? 'Demo letters. None of this is real mail.' : state.account ?? 'Not connected';
+  $('modes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  if (mode === 'backlog') return backlog.draw();
   const all = state.visitors, letters = all.reduce((n, v) => n + v.mails.length, 0);
   if (selected && !visitor()) selected = null;
-  $('account').textContent = demo ? 'Demo letters. None of this is real mail.' : state.account ?? 'Not connected';
   $('waiting').textContent = busy ? 'Opening the gate…' : letters ? `${plural(all.length, 'visitor')}, ${plural(letters, 'letter')}` : failed ? 'Your letters could not be loaded.' : 'All quiet. Nobody is waiting.';
   $('days').hidden = demo;
   $('days').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === days)));
@@ -132,14 +125,10 @@ function draw() {
   $('connect').textContent = demo ? (status.connected ? 'Open my mail' : 'Connect Gmail') : status.connected ? 'Disconnect' : 'Connect Gmail';
   $('connect').className = demo || !status.connected ? 'main' : '';
   $('undo').disabled = !state.canUndo;
-  stage?.select(selected); stage?.sync(all); stage?.town.setLitter(letters); stage?.town.setGrowth(state.cleared);
+  stage?.select(selected); stage?.sync(all); stage?.town.setLitter(letters); stage?.town.setHeap(0); stage?.town.setGrowth(state.cleared);
   if (place) drawPlace(); else drawLetter();
   stage?.setCover($('talk').hidden ? 0 : $('talk').offsetHeight + 20);
 }
-const closeButton = () => { const b = el('button', { className: 'close', textContent: '×', onclick: () => { selected = place = null; draw(); } }); b.setAttribute('aria-label', 'Close'); return b; };
-const when = date => new Intl.DateTimeFormat(undefined, Date.now() - date < 20 * 3600e3 ? { timeStyle: 'short' } : { weekday: 'short', day: 'numeric', month: 'short' }).format(date);
-const button = (text, key, onclick, className = '') => el('button', { className, onclick }, text, key && el('kbd', { textContent: key }));
-
 function drawLetter() {
   const v = visitor(), box = $('talk');
   box.hidden = !v;
@@ -147,7 +136,7 @@ function drawLetter() {
   letterIndex = Math.min(letterIndex, v.mails.length - 1);
   const mail = v.mails[letterIndex], cast = PLACES[v.role], body = el('p', { textContent: mail.snippet || 'No preview for this letter.' });
   const move = by => { letterIndex = (letterIndex + by + v.mails.length) % v.mails.length; draw(); };
-  fill(box, closeButton(),
+  fill(box, closeButton(() => { selected = place = null; draw(); }),
     el('div', { className: 'who' }, el('span', {}, el('b', { textContent: v.name }), ` ${cast.who}`), el('span', { textContent: when(mail.date) })),
     el('p', { className: 'hello', textContent: mail.urgent ? 'This one cannot wait.' : cast.hello }),
     el('h3', { textContent: mail.subject }), body,
@@ -155,13 +144,13 @@ function drawLetter() {
     el('div', { className: 'row' },
       mail.secret && el('button', { textContent: 'Show code', onclick: () => reveal(mail, body) }),
       button('Archive', 'A', () => archive([mail]), 'main'), button('Keep', 'K', () => keep([mail])), button('Open in Gmail', 'O', () => open(mail)),
-      mail.unsubscribe && button('Stop visiting', null, () => stopVisiting(mail)),
+      mail.unsubscribe && button('Stop visiting', null, () => stopVisiting(mail.from.name || mail.from.email, mail.unsubscribe)),
       v.mails.length > 1 && button(`Archive all ${v.mails.length}`, null, () => archiveAll(v))));
 }
 function drawPlace() {
   const p = PLACES[place], kept = state.keptMails(place), box = $('talk'), total = el('div');
   box.hidden = false;
-  fill(box, closeButton(), el('h3', { textContent: p.place }), el('p', { textContent: p.about }), total,
+  fill(box, closeButton(() => { selected = place = null; draw(); }), el('h3', { textContent: p.place }), el('p', { textContent: p.about }), total,
     kept.length ? el('ul', {}, ...kept.map(m => el('li', {}, m.gmailUrl ? el('a', { href: m.gmailUrl, target: '_blank', rel: 'noopener', textContent: m.subject }) : m.subject))) : el('p', { textContent: 'Letters you keep will wait here.' }));
   if (place === 'driver') {
     total.textContent = 'Adding up this month…';
@@ -180,14 +169,16 @@ async function start(useDemo) {
   try { await state.load(); } catch (e) { busy = false; failed = true; draw(); return trouble(e); }
   busy = false;
   stage?.town.setGrowth(state.cleared, true);
-  if (matchMedia('(min-width: 761px)').matches) selected = state.visitors[0]?.key ?? null;
+  greet();
   draw();
 }
 
-try { stage = new Stage({ canvas: $('scene'), labels: $('labels'), onPick: k => choose(k, true), onPlace: role => { place = role; selected = null; draw(); } }); }
+try { stage = new Stage({ canvas: $('scene'), labels: $('labels'), onPick: v => (mode === 'backlog' ? backlog.choose(v.pick, true) : choose(v.key, true)), onPlace: role => { if (mode === 'backlog') return backlog.filter(role); place = role; selected = null; draw(); } }); }
 catch (e) { console.error(e); toast('This browser cannot draw the town, but the waiting list still works.', true); }
 
-$('undo').onclick = undo; $('connect').onclick = connect;
+$('undo').onclick = () => (mode === 'backlog' ? backlog.undo() : undo());
+$('connect').onclick = () => (mode === 'backlog' ? backlog.scan(backlog.data.phase !== 'stopped') : connect());
+$('modes').onclick = e => { if (e.target.dataset.mode && !busy) setMode(e.target.dataset.mode); };
 $('days').onclick = async e => {
   const d = Number(e.target.dataset.days); if (!d || busy) return;
   const old = days; days = d; busy = true; selected = null; draw();
@@ -197,7 +188,7 @@ $('days').onclick = async e => {
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || busy || $('dialog').open) return;
   const v = visitor(), mail = v?.mails[letterIndex], key = e.key.toLowerCase();
-  const act = { z: undo, n: () => step(1), p: () => step(-1), arrowdown: () => step(1), arrowup: () => step(-1), escape: () => { selected = place = null; draw(); }, ...(mail && { a: () => archive([mail]), k: () => keep([mail]), o: () => open(mail) }) }[key];
+  const act = mode === 'backlog' ? backlog.key(key) : { z: undo, n: () => step(1), p: () => step(-1), arrowdown: () => step(1), arrowup: () => step(-1), escape: () => { selected = place = null; draw(); }, ...(mail && { a: () => archive([mail]), k: () => keep([mail]), o: () => open(mail) }) }[key];
   if (act) { e.preventDefault(); act(); }
 });
 

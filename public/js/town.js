@@ -90,9 +90,20 @@ export function buildTown(scene) {
     c.children.forEach(m => { m.castShadow = m.receiveShadow = false; }); scene.add(c); clouds.push(c);
   }
 
-  let grown = 0;
+  // The backlog, as a heap of envelopes round the pillar box
+  const HEAP = 320, heap = new THREE.InstancedMesh(new THREE.BoxGeometry(.62, .07, .42), new THREE.MeshLambertMaterial(), HEAP), one = new THREE.Object3D(), middle = spot(0, 8.6);
+  for (let i = 0; i < HEAP; i++) {
+    const layer = Math.sqrt(1 - i / HEAP), a = i * 2.39996, d = .75 + 1.9 * layer * Math.sqrt((i * .618) % 1);
+    one.position.set(middle.x + Math.cos(a) * d, .06 + (i / HEAP) * 1.5 * (1.25 - d / 2.7), middle.z + Math.sin(a) * d);
+    one.rotation.set(Math.sin(i) * .25, i * 1.3, Math.cos(i * 1.7) * .25); one.updateMatrix(); heap.setMatrixAt(i, one.matrix);
+    heap.setColorAt(i, new THREE.Color(['#fffaf0', '#f7ecd2', '#f3d9b5', '#fffaf0', '#dfe9ea'][i % 5]));
+  }
+  heap.castShadow = heap.receiveShadow = true; heap.count = 0; heap.frustumCulled = false; scene.add(heap);
+
+  let grown = 0, most = 1;
   return {
     buildings, clouds,
+    setHeap(n) { most = n ? Math.max(most, n) : 1; heap.count = n ? Math.max(3, Math.round(HEAP * n / most)) : 0; },
     setLitter(n) { litter.forEach((o, i) => { o.visible = i < n; }); },
     setGrowth(cleared, now = false) { grown = Math.min(ornaments.length, Math.floor(cleared / LETTERS_PER_ORNAMENT)); if (now) ornaments.forEach((o, i) => { o.scale.setScalar(i < grown ? 1 : .001); o.visible = i < grown; }); },
     tick(dt) {

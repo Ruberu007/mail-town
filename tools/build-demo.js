@@ -4,7 +4,7 @@ const out = 'dist-demo';
 await rm(out, { recursive: true, force: true });
 await mkdir(`${out}/vendor`, { recursive: true }); await mkdir(`${out}/fonts`); await mkdir(`${out}/src`);
 await cp('public', out, { recursive: true }); await cp('shared', `${out}/shared`, { recursive: true });
-for (const f of ['demo.js', 'gmail.js']) await cp(`src/${f}`, `${out}/src/${f}`);
+for (const f of ['demo.js', 'gmail.js', 'backlog.js', 'demo-backlog.js']) await cp(`src/${f}`, `${out}/src/${f}`);
 for (const f of ['three.module.js', 'three.core.js']) await cp(`node_modules/three/build/${f}`, `${out}/vendor/${f}`);
 await cp('node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2', `${out}/fonts/bricolage-grotesque-latin-standard-normal.woff2`);
 const edit = async (f, ...pairs) => { let s = await readFile(`${out}/${f}`, 'utf8'); for (const [a, b] of pairs) { if (!s.includes(a)) throw new Error(`${f}: ${a} not found`); s = s.replaceAll(a, b); } await writeFile(`${out}/${f}`, s); };
@@ -14,6 +14,9 @@ await edit('js/kit.js', ["'/vendor/", "'../vendor/"]);
 await edit('js/state.js', ["'../../shared/", "'../shared/"]);
 await writeFile(`${out}/js/demo-api.js`, `import { demoMails, demoReceipts, demoReveal } from '../src/demo.js';
 import { sumReceipts } from '../shared/visitors.js';
+import { Backlog, backlogRoutes, memoryStore } from '../src/backlog.js';
+import { demoGmail } from '../src/demo-backlog.js';
+const old = backlogRoutes(new Backlog({ gmail: demoGmail(), store: memoryStore() }));
 const answers = {
   '/api/status': () => ({ configured: false, connected: false, canArchive: false }),
   '/api/mail': () => ({ demo: true, account: null, more: false, mails: demoMails() }),
@@ -22,7 +25,11 @@ const answers = {
 };
 const real = globalThis.fetch;
 globalThis.fetch = async (url, init) => {
-  const u = new URL(url, 'http://demo');
+  const u = new URL(url, 'http://demo'), route = old[(init?.method ?? 'GET') + ' ' + u.pathname];
+  if (route) {
+    try { return new Response(JSON.stringify(await route(u.searchParams, init?.body && JSON.parse(init.body)))); }
+    catch (e) { return new Response(JSON.stringify({ error: e.message, code: e.code }), { status: 400 }); }
+  }
   return answers[u.pathname] ? new Response(JSON.stringify(answers[u.pathname](u.searchParams))) : real(url, init);
 };
 `);

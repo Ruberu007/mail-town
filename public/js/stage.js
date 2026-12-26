@@ -5,7 +5,7 @@ import { PLACES } from './places.js';
 
 // Queue spots on the plaza, front row first.
 const SPOTS = [[4, -3.6], [5, -.6], [5, 2.4], [4, 5.4]].flatMap(([n, b]) => Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * 2.75, b]));
-export const PLAZA_SIZE = SPOTS.length;
+const CROWD_SPOTS = [[4, -3.4], [4, 1], [3, 5]].flatMap(([n, b]) => Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * 3.7, b]));
 const ENTRY = [0, -17];
 
 export class Stage {
@@ -73,23 +73,23 @@ export class Stage {
   setCover(px) { if (px !== this.cover) { this.cover = px; this.aim(); } }
 
   /** Make the plaza match the waiting list. */
-  sync(visitors, { instant = false } = {}) {
+  sync(visitors, { crowds = false } = {}) {
     this.version = (this.version ?? 0) + 1;
-    const shown = visitors.slice(0, PLAZA_SIZE), keys = new Set(shown.map(v => v.key));
+    const spots = crowds ? CROWD_SPOTS : SPOTS, shown = visitors.slice(0, spots.length), keys = new Set(shown.map(v => v.key));
     for (const [key, p] of this.people) if (!keys.has(key) && !p.leaving) this.leave(key);
     shown.forEach((v, i) => {
       let p = this.people.get(v.key);
       if (p?.leaving) { this.remove(p); p = null; }
       if (!p) {
         const root = makeCharacter(v), tag = document.createElement('div');
-        root.position.copy(spot(...ENTRY)); root.traverse(o => { o.userData.key = v.key; });
+        root.position.copy(spot(...ENTRY)); if (crowds) root.scale.setScalar(1.35); root.traverse(o => { o.userData.key = v.key; });
         tag.className = 'tag'; tag.setAttribute('aria-hidden', 'true'); this.labels.append(tag);
-        p = { key: v.key, root, tag, seed: hash(v.key) % 7, wait: instant || this.calm ? 0 : i * .16, born: true };
+        p = { key: v.key, root, tag, seed: hash(v.key) % 7, wait: this.calm ? 0 : i * .16, born: true };
         this.people.set(v.key, p); this.scene.add(root); root.visible = false;
       }
-      p.visitor = v; p.goal = spot(...SPOTS[i]);
-      if (instant || this.calm) p.root.position.copy(p.goal);
-      p.tag.textContent = v.name; p.tag.dataset.count = v.urgent ? '!' : v.mails.length > 1 ? v.mails.length : '';
+      p.visitor = v; p.goal = spot(...spots[i]);
+      if (this.calm) p.root.position.copy(p.goal);
+      p.tag.textContent = v.name; p.tag.dataset.count = v.urgent ? '!' : v.count ? v.count.toLocaleString() : v.mails.length > 1 ? v.mails.length : '';
       p.tag.classList.toggle('urgent', v.urgent);
     });
   }
@@ -123,7 +123,7 @@ export class Stage {
       p.root.rotation.y += turn * (this.calm ? 1 : Math.min(1, dt * 10));
       if (!this.calm) animate(p.root, t, moving ? 1 : 0, p.seed);
       const chosen = p.key === this.selected || p.key === this.hovered;
-      p.root.scale.setScalar(1.55 * (chosen ? 1.14 : 1) * (p.leaving ? Math.min(1, .35 + far / 4) : 1));
+      p.root.scale.setScalar((p.visitor.count ? 1.35 : 1.55) * (chosen ? 1.14 : 1) * (p.leaving ? Math.min(1, .35 + far / 4) : 1));
       this.place(p.tag, p.root.position, p.visitor.role === 'driver' ? 4.1 : 3.7);
       p.tag.hidden = p.leaving; p.tag.classList.toggle('open', chosen);
     }
@@ -174,7 +174,7 @@ export class Stage {
     c.addEventListener('pointerup', e => {
       const tap = start && !start.moved; start = null;
       const h = tap && this.hit(e);
-      if (h?.key) this.onPick(h.key); else if (h?.role) this.onPlace(h.role);
+      if (h?.key) this.onPick(this.people.get(h.key).visitor); else if (h?.role) this.onPlace(h.role);
     });
   }
 }

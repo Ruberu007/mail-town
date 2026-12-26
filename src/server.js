@@ -1,10 +1,12 @@
 import http from 'node:http';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { sumReceipts } from '../shared/visitors.js';
 import { GmailClient, GmailError } from './gmail.js';
 import { GoogleAuth } from './oauth.js';
+import { Backlog, backlogRoutes, memoryStore } from './backlog.js';
+import { demoGmail } from './demo-backlog.js';
 import { demoMails, demoReceipts, demoReveal } from './demo.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,6 +33,10 @@ export async function createApp({ dir = join(ROOT, 'data'), port = 4310, fetch }
   const auth = new GoogleAuth({ dir, redirectUri: `http://127.0.0.1:${port}/auth/callback`, fetch });
   const gmail = new GmailClient({ getToken: () => auth.getToken(), config, fetch });
 
+  const backlog = new Backlog({ gmail, store: fileStore(join(dir, 'backlog-undo.json')) });
+  const real = backlogRoutes(backlog);
+  const demo = backlogRoutes(new Backlog({ gmail: demoGmail(), store: memoryStore() }));
+
   const json = (res, status, body) => { res.writeHead(status, { ...HEADERS, 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
   const go = (res, to) => { res.writeHead(302, { ...HEADERS, location: to }); res.end(); };
 
@@ -51,7 +57,7 @@ export async function createApp({ dir = join(ROOT, 'data'), port = 4310, fetch }
     },
     'POST /api/archive': async (_, body) => { await gmail.archive(idsIn(body)); return { ok: true }; },
     'POST /api/restore': async (_, body) => { await gmail.restore(idsIn(body)); return { ok: true }; },
-    'POST /api/disconnect': async () => { await auth.disconnect(); return { ok: true }; },
+    'POST /api/disconnect': async () => { await auth.disconnect(); await backlog.forget(); return { ok: true }; },
   };
 
   const server = http.createServer(async (req, res) => {
@@ -70,12 +76,12 @@ export async function createApp({ dir = join(ROOT, 'data'), port = 4310, fetch }
         await auth.finish(url.searchParams.get('code') ?? '', url.searchParams.get('state') ?? '');
         return go(res, '/?signin=done');
       }
-      const route = routes[`${req.method} ${url.pathname}`];
+      const name = `${req.method} ${url.pathname}`, route = routes[name] ?? (url.searchParams.get('demo') ? demo : real)[name];
       if (route) return json(res, 200, await route(url.searchParams, req.method === 'POST' ? await readBody(req) : null));
       if (req.method !== 'GET' || url.pathname.startsWith('/api/')) return json(res, 404, { error: 'Not found' });
       return await serveFile(res, url.pathname);
     } catch (e) {
-      const known = e instanceof GmailError;
+      const known = e instanceof GmailError || e.known;
       if (!known) console.error(e);
       if (req.url.startsWith('/auth/')) return go(res, '/?signin=' + encodeURIComponent(known ? e.code : 'failed'));
       json(res, known ? STATUS[e.code] ?? 502 : 500, { error: known ? e.message : 'Something broke in Mail Town. The terminal has details.', code: e.code });
@@ -98,6 +104,12 @@ export async function createApp({ dir = join(ROOT, 'data'), port = 4310, fetch }
   await new Promise((ok, no) => { server.once('error', no); server.listen(port, '127.0.0.1', ok); });
   return server;
 }
+
+const fileStore = file => ({
+  async load() { try { const s = JSON.parse(await readFile(file, 'utf8')); return Array.isArray(s) ? s : []; } catch { return []; } },
+  // Written beside, then swapped in, so a crash cannot leave half a file.
+  async save(steps) { await writeFile(file + '.new', JSON.stringify(steps), { mode: 0o600 }); await rename(file + '.new', file); },
+});
 
 async function readBody(req) {
   let text = '';

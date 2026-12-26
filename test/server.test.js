@@ -43,3 +43,16 @@ test('private files are not served', async () => {
     assert.ok([400, 404].includes((await ask(p)).status), p);
   assert.equal((await ask('/vendor/three.module.js')).status, 200);
 });
+test('backlog: demo sorts and clears; real one reports being signed out', async () => {
+  const post = (path, body) => ask(path, { method: 'POST', headers: { 'x-mail-town': '1' }, body: JSON.stringify(body) });
+  await post('/api/backlog/scan?demo=1', {});
+  let s; do { await new Promise(r => setTimeout(r, 200)); s = JSON.parse((await ask('/api/backlog?demo=1')).text); } while (s.phase !== 'done');
+  const key = s.crowds[0].key;
+  assert.equal((await post('/api/backlog/archive?demo=1', { key, days: 7 })).status, 400);
+  const c = JSON.parse((await ask('/api/backlog/crowd?demo=1&key=' + encodeURIComponent(key))).text);
+  assert.equal(JSON.parse((await post('/api/backlog/archive?demo=1', { key, days: 7 })).text).count, c.count);
+  assert.equal(JSON.parse((await post('/api/backlog/undo?demo=1', {})).text).count, c.count);
+  await post('/api/backlog/scan', {}); await new Promise(r => setTimeout(r, 100));
+  s = JSON.parse((await ask('/api/backlog')).text); assert.equal(s.phase, 'stopped'); assert.match(s.error, /sign-in has ended/);
+  assert.equal((await ask('/api/backlog/archive', { method: 'POST', body: '{}' })).status, 403);
+});

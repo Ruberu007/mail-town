@@ -2,6 +2,7 @@ import { classify, cleanText, maskCodes } from '../shared/classify.js';
 
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const LIMIT = 100;
+const META = 'format=metadata&' + ['From', 'Subject', 'List-Unsubscribe'].map(h => 'metadataHeaders=' + h).join('&');
 
 export function parseFrom(value = '') {
   const hit = value.match(/^\s*(.*?)\s*<([^<>]+)>\s*$/);
@@ -47,7 +48,7 @@ export class GmailClient {
     Object.assign(this, { getToken, fetch, config, wait });
   }
 
-  async call(path, { method = 'GET', body } = {}) {
+  async call(path, { method = 'GET', body, tries = 5 } = {}) {
     for (let attempt = 0; ; attempt++) {
       const token = await this.getToken();
       let res;
@@ -62,7 +63,7 @@ export class GmailClient {
       if (res.ok) return res.status === 204 ? null : res.text().then(t => (t ? JSON.parse(t) : null));
       const detail = await res.text();
       const busy = res.status === 429 || res.status >= 500 || (res.status === 403 && /rateLimitExceeded/i.test(detail));
-      if (busy && attempt < 4) { await this.wait(500 * 2 ** attempt); continue; }
+      if (busy && attempt < tries - 1) { await this.wait(Math.min(30_000, 500 * 2 ** attempt)); continue; }
       if (res.status === 404) throw new GmailError('That letter is no longer in Gmail.', 'NOT_FOUND');
       if (res.status === 401) throw new GmailError('Your Gmail sign-in has ended. Connect again.', 'SIGNED_OUT');
       if (/accessNotConfigured|SERVICE_DISABLED/.test(detail)) throw new GmailError('The Gmail API is not switched on in your Google Cloud project yet. See step 1 of the README.', 'API_OFF');
@@ -76,11 +77,10 @@ export class GmailClient {
   async read(ids, account) {
     const out = new Array(ids.length);
     let next = 0;
-    const query = 'format=metadata&' + ['From', 'Subject', 'List-Unsubscribe'].map(h => 'metadataHeaders=' + h).join('&');
     await Promise.all(Array.from({ length: 8 }, async () => {
       while (next < ids.length) {
         const i = next++;
-        try { out[i] = toMail(await this.call(`/messages/${ids[i]}?${query}`), account, this.config); }
+        try { out[i] = toMail(await this.call(`/messages/${ids[i]}?${META}`), account, this.config); }
         catch (e) { if (e.code !== 'NOT_FOUND') throw e; }
       }
     }));
@@ -92,6 +92,23 @@ export class GmailClient {
     const q = new URLSearchParams({ q: `in:inbox newer_than:${days}d`, maxResults: LIMIT });
     const page = await this.call('/messages?' + q);
     return { account, more: Boolean(page.nextPageToken), mails: await this.read((page.messages ?? []).map(m => m.id), account) };
+  }
+
+  // Sorting a big inbox can use up Google's per-minute allowance, so these wait it out.
+  async findIds({ from, after, before }) {
+    const q = ['in:inbox -is:starred', from && `from:"${from}"`, after && `after:${Math.floor(after / 1000)}`, before && `before:${Math.floor(before / 1000)}`].filter(Boolean).join(' ');
+    const ids = [];
+    let pageToken;
+    do {
+      const page = await this.call('/messages?' + new URLSearchParams({ q, maxResults: 500, ...(pageToken && { pageToken }) }), { tries: 9 });
+      ids.push(...(page.messages ?? []).map(m => m.id));
+      pageToken = page.nextPageToken;
+    } while (pageToken);
+    return ids;
+  }
+  async letter(id) {
+    try { return toMail(await this.call(`/messages/${id}?${META}`, { tries: 9 }), '', this.config); }
+    catch (e) { if (e.code === 'NOT_FOUND') return null; throw e; }
   }
 
   async receiptsThisMonth(now = new Date()) {

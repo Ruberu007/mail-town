@@ -22,6 +22,16 @@ Open http://127.0.0.1:4310
 | O | Open in Gmail |
 | Z | Undo |
 
+## Backlog
+
+Press **Backlog** to turn inbox mail older than a week into crowds, one per sender, biggest first.
+Starred mail is left out. Choose a crowd, look at a few of its letters, choose how old they must be, and
+archive them together. Click a building to see only its senders. Undo covers the last 20 clear-outs
+and still works after a restart.
+
+Sorting asks Gmail about each sender once, so the time depends on how many senders you have. You can
+start clearing while it runs.
+
 ## Connect your Gmail (once, about ten minutes)
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and turn on the **Gmail API**.
@@ -46,7 +56,7 @@ Copy `config.example.json` to `data/config.json`, put in your work domain, and r
 
 ## Not here yet
 
-Backlog mode, more than one Gmail account, and the spam detective.
+More than one Gmail account, and the spam detective.
 
 ## Tests
 

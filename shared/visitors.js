@@ -7,13 +7,25 @@ function ownerDomain(email) {
   return parts.slice(deep ? -3 : -2).join('.');
 }
 
+const PLATFORMS = { 'facebookmail.com': 'Facebook', 'facebook.com': 'Facebook', 'linkedin.com': 'LinkedIn', 'redditmail.com': 'Reddit', 'instagram.com': 'Instagram', 'youtube.com': 'YouTube', 'x.com': 'X', 'quora.com': 'Quora', 'discord.com': 'Discord' };
+
+function senderKey(mail, name) {
+  // Two friends can share a name, so a person is known by the whole address.
+  return `${mail.role}|${mail.role === 'friend' ? mail.from.email.toLowerCase() : ownerDomain(mail.from.email)}|${name.toLowerCase()}`;
+}
+/** Who a crowd belongs to. Social sites put your friends' names on their mail; use the site's. */
+export function crowdIdentity(mail) {
+  const name = (mail.role === 'gossip' && PLATFORMS[ownerDomain(mail.from.email)]) || mail.from.name || mail.from.email || 'Unknown sender';
+  return { key: senderKey(mail, name), name };
+}
+
 /** One character per sender, carrying all of that sender's letters. */
 export function groupVisitors(mails, keptIds = new Set()) {
   const byKey = new Map();
   for (const mail of mails) {
     if (keptIds.has(mail.id)) continue;
     const name = mail.from.name || mail.from.email;
-    const key = `${mail.role}|${ownerDomain(mail.from.email)}|${name.toLowerCase()}`;
+    const key = senderKey(mail, name);
     if (!byKey.has(key)) byKey.set(key, { key, name, role: mail.role, urgent: false, latest: 0, mails: [] });
     const v = byKey.get(key);
     v.mails.push(mail);

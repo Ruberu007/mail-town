@@ -135,6 +135,19 @@ const CAST = {
   },
 };
 
+/** Look-alikes who stand behind the leader of a crowd. More letters, bigger crowd. */
+export function makeFollowers(visitor) {
+  const n = visitor.count < 5 ? 0 : visitor.count < 30 ? 1 : visitor.count < 120 ? 2 : visitor.count < 350 ? 3 : 4;
+  if (!n) return null;
+  const figure = bake((CAST[visitor.role] ?? CAST.friend)(hash(visitor.name), false, visitor.role === 'guard'));
+  const shape = figure.children.find(c => c.isMesh), g = new THREE.Group(), car = visitor.role === 'driver';
+  [[-.85, -.75], [.85, -.75], [0, -1.35], [-1.35, -1.6]].slice(0, car ? 1 : n).forEach(([x, z]) => {
+    const m = shape.clone(); m.userData = { baked: true };
+    m.position.set(car ? 0 : x, 0, car ? -2.6 : z); m.scale.setScalar(.72); g.add(m);
+  });
+  return g;
+}
+
 export function makeCharacter(visitor) {
   const melted = visitor.role === 'guard' && Date.now() - visitor.latest > 15 * 60_000;
   const figure = (CAST[visitor.role] ?? CAST.friend)(hash(visitor.name), visitor.urgent, melted);
@@ -146,13 +159,16 @@ export function makeCharacter(visitor) {
   const root = new THREE.Group();
   root.add(figure);
   root.scale.setScalar(1.55);
-  root.userData = { ...figure.userData, figure };
+  const followers = visitor.count ? makeFollowers(visitor) : null;
+  if (followers) root.add(followers);
+  root.userData = { ...figure.userData, figure, followers };
   return root;
 }
 
 /** walking: 0..1. t in seconds. Everyone breathes; walkers swing. */
 export function animate(root, t, walking, seed) {
   const u = root.userData, s = Math.sin(t * 10 + seed);
+  u.followers?.children.forEach((f, i) => { f.position.y = Math.abs(Math.sin(t * (walking ? 10 : 1.6) + i * 1.9 + seed)) * (walking ? .12 : .025); });
   if (u.vehicle) {
     u.wheels.forEach(w => { if (walking) w.rotation.x += .2; });
     u.figure.position.y = Math.abs(Math.sin(t * (walking ? 18 : 9))) * .025;
