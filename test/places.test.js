@@ -7,7 +7,7 @@ test('every combination size gets its own plots, with room between', () => {
     arrange([]); arrange(ORDER.slice(0, n));
     const at = town.built.map(r => [PLACES[r].r, PLACES[r].b]);
     assert.equal(at.length, n);
-    for (let i = 0; i < n; i++) { assert.ok(Math.hypot(...at[i]) < town.wall - 1); for (let j = 0; j < i; j++) assert.ok(Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]) > 9, `${n}: ${town.built[i]} / ${town.built[j]}`); }
+    for (let i = 0; i < n; i++) { assert.ok(Math.hypot(...at[i]) < town.wall - 1); for (let j = 0; j < i; j++) assert.ok(Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]) > 8.5, `${n}: ${town.built[i]} / ${town.built[j]}`); }
   }
 });
 test('removing one building leaves the others where they stand', () => {

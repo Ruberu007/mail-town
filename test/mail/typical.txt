@@ -1,0 +1,77 @@
+# who | from | subject | Gmail label (H personal, U updates, P promotions, C social, F forums) | right building
+# Invented. The rules were written with this list in view.
+Everyone|mum@gmail.com|Lunch on Sunday?|H|friend
+Everyone|noreply@bigbank.com|Your monthly statement is ready|U|banker
+Everyone|no-reply@accounts.google.com|Security alert: new sign-in on Windows|U|guard
+Everyone|noreply@service.com|Reset your password|U|guard
+Everyone|noreply@app.com|Your verification code is 1234|U|guard
+Everyone|tracking@dhl.com|Your parcel arrives today|U|shopkeeper
+Everyone|billing@powerco.com|Your electricity bill for May|U|bills
+Everyone|info@account.netflix.com|New on Netflix this week|U|music
+Everyone|noreply@steampowered.com|A game on your wishlist is out|U|music
+Everyone|no-reply@spotify.com|Your weekly playlist is here|U|music
+Everyone|noreply@eventbrite.com|Your tickets for Jazz Night|U|bells
+Everyone|calendar-notification@google.com|Invitation: Team dinner @ Fri 7pm|U|bells
+Everyone|noreply@tax.gov.uk|Your tax return is due|U|chancery
+Everyone|noreply@immigration.gov.lk|Your passport application|U|chancery
+Everyone|claims@safeinsurance.com|Your policy renewal|U|banker
+Everyone|noreply@charity.org|Thank you for your donation|U|community
+Everyone|noreply@change.org|Petition update|U|community
+Everyone|office@cityschool.example|School closed on Monday|U|owl
+Everyone|jobalerts-noreply@linkedin.com|12 new jobs for you|U|jobs
+Everyone|noreply@indeed.com|Your application was sent|U|jobs
+Everyone|noreply@zillow.com|3 new homes match your search|U|shopkeeper
+Everyone|order@ubereats.com|Your order from Pizza Place|U|driver
+Everyone|noreply@strava.com|Your week in sport|U|health
+Everyone|store@fashion.com|Summer sale: 40% off|P|hawker
+Software developer|notifications@github.com|[repo] Pull request #12: fix login|F|tech
+Software developer|alerts@pagerduty.com|Incident triggered: API down|U|tech
+Software developer|jira@company.atlassian.net|BUG-42 assigned to you|U|tech
+Office manager|drive-shares-noreply@google.com|Budget 2027 - shared with you|U|courier
+Office manager|dse@docusign.net|Please sign: Supplier contract|U|courier
+Office manager|noreply@email.teams.microsoft.com|You have 3 missed messages in Teams|U|tech
+Office manager|no-reply@zoom.us|Meeting recording is ready|U|tech
+Teacher|parent@gmail.com|Question about homework|H|friend
+Teacher|no-reply@classroom.google.com|5 new submissions: Algebra test|U|owl
+Student|noreply@moodle.university.edu|Assignment due tomorrow|U|owl
+Doctor|noreply@hospital.org|Duty roster for next week|U|courier
+Doctor|alerts@nejm.org|This week in the journal|U|newspaper
+Nurse|scheduling@cityclinic.com|Shift swap approved|U|courier
+Lawyer|noreply@courts.gov|Notice of electronic filing: Case 24-118|U|chancery
+Lawyer|jane@client.com|Contract questions|H|friend
+Accountant|noreply@xero.com|Invoice INV-20 has been paid|U|shopkeeper
+Accountant|noreply@irs.gov|e-Services notice|U|chancery
+Shop owner|noreply@shopify.com|You have a new order #1042|U|trade
+Shop owner|noreply@etsy.com|You made a sale|U|trade
+Shop owner|supplier@textiles.com|Price list for March|H|friend
+Freelance designer|noreply@upwork.com|You have a new job invitation|U|jobs
+Freelance designer|comments-noreply@figma.com|Ann commented on Homepage|U|tech
+Freelance designer|noreply@behance.net|Your project was appreciated|U|gossip
+Real estate agent|leads@propertyportal.com|New enquiry about 12 Lake Road|U|trade
+Sales person|noreply@hubspot.com|New lead assigned: Maya Perera|U|trade
+Sales person|notifications@calendly.com|New event: 30 minute call|U|bells
+Customer support|support@zendesk.com|Ticket #881 updated|U|trade
+Journalist|press@company.com|Press release: new factory opens|U|newspaper
+Journalist|noreply@substack.com|New post|U|newspaper
+Scientist|em@editorialmanager.com|Your manuscript: decision|U|owl
+Scientist|scholaralerts-noreply@google.com|New citations to your articles|U|owl
+Engineer|quotes@digikey.com|Your quotation is ready|U|shopkeeper
+Architect|noreply@planning.gov.example|Planning permission update|U|chancery
+Farmer|alerts@weather.gov|Frost warning tonight|U|chancery
+Farmer|noreply@agrimarket.com|Weekly grain prices|U|newspaper
+Driver|noreply@uber.com|Your weekly earnings statement|U|driver
+Chef|orders@freshsupply.com|Order confirmation for Tuesday|U|shopkeeper
+Hotel owner|noreply@booking.com|New booking: 2 nights|U|travel
+Photographer|noreply@pixieset.com|Your client opened the gallery|U|trade
+Musician|noreply@bandcamp.com|You sold an album|U|trade
+YouTuber|noreply@youtube.com|New comment on your video|C|gossip
+Investor|noreply@interactivebrokers.com|Trade confirmation|U|banker
+Investor|noreply@coinbase.com|Bitcoin price alert|U|banker
+HR manager|noreply@workday.com|Time off request awaiting approval|U|courier
+HR manager|candidate@gmail.com|Application for the analyst role|H|friend
+Manager|payroll@company.com|Your payslip for June|U|courier
+Retired person|noreply@pension.gov.example|Your pension statement|U|chancery
+Religious leader|noreply@parish.org|Sunday service rota|U|community
+Pilot|crew@airline.com|Your roster for July|U|courier
+Soldier|noreply@army.mil|Training notice|U|chancery
+Builder|noreply@permits.city.gov|Inspection booked|U|chancery

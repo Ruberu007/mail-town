@@ -4,7 +4,7 @@ import { movedRole } from '../../shared/visitors.js';
 
 const AGE_NAMES = { 7: 'Older than a week', 30: 'Older than a month', 180: 'Older than 6 months', 365: 'Older than a year' };
 const SHORT = { 7: '1 week', 30: '1 month', 180: '6 months', 365: '1 year' };
-const CAREFUL = new Set(['friend', 'courier', 'banker', 'owl']);
+const CAREFUL = new Set(['friend', 'courier', 'banker', 'owl', 'chancery', 'trade', 'health', 'post', 'jobs']);
 const PAGE = 60;
 const EMPTY = { phase: 'idle', total: 0, sorted: 0, left: 0, crowds: [], canUndo: false, error: null };
 
@@ -16,7 +16,7 @@ export class BacklogView {
   get crowds() { return this.data.crowds.filter(c => !this.town().hidden.has(c.role)); }
   get visible() { return this.place ? this.crowds.filter(c => c.role === this.place) : this.crowds; }
   /** Applies the reader's own choices to what the server sorted. */
-  own(data) { for (const c of data.crowds) c.role = movedRole(c.key, this.town().moved); const t = this.town(); if (t.arrive(data.crowds.map(c => c.role)).length) t.save(); t.fresh = []; return data; }
+  own(data) { for (const c of data.crowds) c.role = movedRole(c.key, this.town().moved, this.town().profession); const t = this.town(); if (t.arrive(data.crowds.map(c => c.role)).length) t.save(); t.fresh = []; return data; }
   refresh() { this.selected = this.crowd = this.place = null; this.lookedAt = undefined; this.own(this.data); }
   get sorting() { return this.data.phase === 'counting' || this.data.phase === 'sorting'; }
 
@@ -51,7 +51,7 @@ export class BacklogView {
     try {
       const crowd = await this.request('/api/backlog/crowd?key=' + encodeURIComponent(key));
       if (this.selected !== key) return;
-      crowd.role = movedRole(crowd.key, this.town().moved); this.crowd = crowd;
+      crowd.role = movedRole(crowd.key, this.town().moved, this.town().profession); this.crowd = crowd;
       // For people and official mail, start with only the oldest letters.
       const wanted = CAREFUL.has(crowd.role) ? [365, 180, 30, 7] : [7];
       this.days = wanted.find(d => crowd.ages.find(a => a.days === d).count) ?? 7;

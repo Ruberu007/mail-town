@@ -54,10 +54,13 @@ make changes. In Testing mode Google ends the sign-in after 7 days, so you recon
 
 ## Make the town yours
 
-- **Buildings appear by themselves** the first time a kind of mail arrives. There are 16 kinds, so your town
+- **Buildings appear by themselves** the first time a kind of mail arrives. There are 23 kinds, so your town
   will not look like anyone else's.
 - Press **Buildings** to remove one or bring it back. Removing hides that kind of mail in Mail Town only.
   Nothing changes in Gmail, and urgent letters still come to the piazza.
+- **What do you do?** in the same list is optional. It helps where one email means different things, such as a
+  booking for a hotel owner.
+- Automatic mail the town does not recognise goes to the **Post Office**, never into the newsletters.
 - **Wrong building?** on a letter moves that sender for good. Moving someone to the Guild Hall tells Mail Town
   where you work, so everyone at that company moves too.
 
@@ -76,6 +79,9 @@ domains in `data/config.json`.
 More than one Gmail account, and the spam detective.
 
 ## Tests
+
+`test/mail/` holds invented mail from about 70 kinds of people. The tests fail if sorting gets worse. Subject rules
+understand English; well-known senders work in any language.
 
 ```bash
 npm test

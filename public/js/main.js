@@ -212,7 +212,7 @@ catch (e) { console.error(e); toast('This browser cannot draw the town, but the 
 
 $('nearer').onclick = () => stage?.zoom(.75); $('farther').onclick = () => stage?.zoom(1.33);
 $('whole').onclick = () => { if (mode === 'backlog') { backlog.selected = backlog.crowd = null; backlog.draw(); } else { selected = place = null; draw(); } stage?.whole(); };
-$('buildings').onclick = () => buildingsDialog(state, { remove: removeBuilding, back: role => { state.bringBack(role); state.fresh = []; if (mode === 'backlog') backlog.refresh(); draw(); } });
+$('buildings').onclick = () => buildingsDialog(state, { work: job => { state.work(job); state.fresh = []; moved(); }, remove: removeBuilding, back: role => { state.bringBack(role); state.fresh = []; if (mode === 'backlog') backlog.refresh(); draw(); } });
 $('undo').onclick = () => (mode === 'backlog' ? backlog.undo() : undo());
 $('connect').onclick = () => (mode === 'backlog' ? backlog.scan(backlog.data.phase !== 'stopped') : connect());
 $('modes').onclick = e => { if (e.target.dataset.mode && !busy) setMode(e.target.dataset.mode); };

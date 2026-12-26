@@ -1,0 +1,62 @@
+# who | from | subject | Gmail label | right building
+# Invented before the rules and never used to tune them.
+Electrician|noreply@contractorhub.example|New enquiry: rewiring a kitchen|U|trade
+Plumber|bookings@jobber.example|New customer request from Mr Silva|U|trade
+Baker|noreply@cakestand.example|You have a new order for Saturday|U|trade
+Tailor|hello@fabrichouse.example|Your order has been dispatched|U|shopkeeper
+Hairdresser|noreply@fresha.com|New appointment booked by Dilini|U|trade
+Dentist|noreply@dentalsupplies.example|Invoice 5521 for gloves|U|shopkeeper
+Pharmacist|alerts@medicinesagency.gov.uk|Medicine recall notice|U|chancery
+Vet|reception@vetclinic.example|Lab results for Bruno|U|health
+Midwife|rota@maternityhospital.example|Your roster has changed|U|courier
+Police officer|noreply@police.gov.au|Court attendance reminder|U|chancery
+Firefighter|training@firerescue.gov|Course confirmation|U|chancery
+Civil servant|noreply@ministry.gov.lk|Circular 14 of 2027|U|chancery
+Politician|noreply@electioncommission.gov.in|Nomination deadline|U|chancery
+Translator|projects@proz.com|New job posted: English to French|U|jobs
+Actor|castings@spotlight.example|Job alert: supporting role in Colombo|U|jobs
+Student|careers@bigfirm.example|Interview invitation: summer intern|U|jobs
+Researcher|noreply@grants.example|Your grant application was received|U|jobs
+Professor|office@science.university.ac.jp|Faculty meeting minutes|U|owl
+Librarian|noreply@citylibrary.example|Your books are due on Friday|U|post
+Parent|admin@greenwoodschool.example|Parents evening on Tuesday|U|owl
+Game designer|noreply@itch.io|Someone rated your game|U|music
+DJ|noreply@soundcloud.com|New track from Asha|U|music
+Film fan|info@primevideo.com|Because you watched space films|U|music
+Runner|noreply@garmin.com|You reached your step goal|U|health
+Traveller|noreply@railtickets.example|Your e-ticket for 14 June|U|travel
+Traveller|checkin@skyjet.example|Your flight is delayed|U|travel
+Cook|noreply@foodpanda.lk|Your order is on its way|U|driver
+Home owner|noreply@cityelectric.example|Your electricity bill is ready|U|bills
+Home owner|ebilling@telecom.example|Your phone bill for March|U|bills
+Tenant|noreply@rightmove.co.uk|2 new properties near you|U|shopkeeper
+Investor|statements@stockbroker.example|Trade confirmation: 20 shares|U|banker
+Saver|alerts@peoplesbank.lk|Rs. 5,000 debited from your account|U|banker
+Insured|noreply@lifeassurance.example|Your policy documents|U|banker
+Volunteer|hello@beachcleanup.example|Volunteers needed this Saturday|U|community
+Donor|noreply@redcross.org|Your donation receipt|U|community
+Worshipper|news@templetrust.example|Poya day programme|U|community
+Bride|noreply@weddinghall.example|Your appointment to view the hall|U|bells
+Fan|noreply@ticketmaster.com|Your tickets are ready|U|bells
+Office worker|noreply@calendar.example|Updated invitation: Budget review|U|bells
+Office worker|noreply@dropbox.com|Ann shared a folder with you|U|courier
+Office worker|hr@bigcompany.example|Your payslip is available|U|courier
+Office worker|noreply@timesheets.example|Timesheet awaiting approval|U|courier
+Developer|noreply@sentry.io|New issue in checkout|U|tech
+Developer|builds@circleci.com|Build failed: main|U|tech
+Warehouse worker|noreply@fedex.com|Delivery scheduled for Monday|U|shopkeeper
+Support agent|helpdesk@company.example|New ticket #77 from Omar|U|trade
+Author|noreply@kdp.amazon.com|You sold 3 books yesterday|U|trade
+Anyone|security@webshop.example|New login from a new device|U|guard
+Anyone|noreply@forum.example|Your password was changed|U|guard
+Anyone|no-reply@somesite.example|One-time passcode|U|guard
+Anyone|noreply@oddservice.example|Your file has been processed|U|post
+Anyone|system@machine.example|Backup finished|U|post
+Anyone|editor@villagepaper.example|The Sunday digest|U|newspaper
+Anyone|newsletter@gardenclub.example|What to plant in March|U|newspaper
+Anyone|deals@megastore.example|Everything must go|P|hawker
+Anyone|noreply@instagram.com|You have 3 new followers|C|gossip
+Anyone|sis@gmail.com|Can you pay my phone bill?|H|friend
+Anyone|dad@yahoo.com|Court case on TV tonight|H|friend
+Anyone|ravi@gmail.com|Job interview went well!|H|friend
+Anyone|nila@outlook.com|New order from the bakery?|H|friend

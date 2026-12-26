@@ -66,3 +66,11 @@ test('moving one sender, and moving a whole company to work', async () => {
   s.move(s.keyOf(by('b')), 'owl'); assert.equal(by('b').role, 'owl'); assert.equal(by('a').role, 'courier');
   const again = new TownState({ api, storage }); await again.load(); assert.equal(again.mails.find(x => x.id === 'a').role, 'courier');
 });
+test('a profession changes only what means something else, and own moves win', async () => {
+  const { s } = make({ mail: async () => ({ account: 'me', mails: [typed('a', 'travel', 'noreply@booking.com'), typed('b', 'travel', 'noreply@airline.com'), typed('c', 'guard', 'code@booking.com'), typed('d', 'driver', 'noreply@uber.com')] }) }); await s.load();
+  const roles = () => s.mails.map(x => x.role);
+  s.work('host'); assert.deepEqual(roles(), ['trade', 'travel', 'guard', 'driver']);
+  s.work('driver'); assert.deepEqual(roles(), ['travel', 'travel', 'guard', 'courier']);
+  s.move(s.keyOf(s.mails[3]), 'driver'); assert.equal(roles()[3], 'driver');
+  s.work(''); assert.deepEqual(roles(), ['travel', 'travel', 'guard', 'driver']);
+});

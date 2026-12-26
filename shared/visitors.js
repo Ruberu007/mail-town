@@ -1,4 +1,5 @@
 import { domainOf } from './classify.js';
+import { professionRole } from './professions.js';
 
 const SECOND_LEVEL = new Set(['ac', 'co', 'com', 'edu', 'gov', 'net', 'org']);
 function ownerDomain(email) {
@@ -9,16 +10,17 @@ function ownerDomain(email) {
 
 const PLATFORMS = { 'facebookmail.com': 'Facebook', 'facebook.com': 'Facebook', 'linkedin.com': 'LinkedIn', 'redditmail.com': 'Reddit', 'instagram.com': 'Instagram', 'youtube.com': 'YouTube', 'x.com': 'X', 'quora.com': 'Quora', 'discord.com': 'Discord' };
 
-const PUBLIC_MAIL = new Set(['gmail.com', 'googlemail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'live.com', 'icloud.com', 'me.com', 'proton.me', 'protonmail.com', 'aol.com', 'gmx.com', 'substack.com', 'medium.com', 'stripe.com']);
+const PUBLIC_MAIL = new Set(['gmail.com', 'googlemail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'live.com', 'icloud.com', 'me.com', 'proton.me', 'protonmail.com', 'aol.com', 'gmx.com', 'substack.com', 'medium.com', 'stripe.com', 'google.com']);
 /** The two names a sender can be moved under: just them, or everyone at their company. */
 export function moveKeys(key) {
   const own = key.slice(key.indexOf('|') + 1), first = own.split('|')[0];
   const domain = first.includes('@') ? ownerDomain(first) : first;
   return { own, domain, company: PUBLIC_MAIL.has(domain) ? null : '@' + domain };
 }
-export function movedRole(key, moved = {}) {
-  const { own, company } = moveKeys(key);
-  return moved[own] ?? (company && moved[company]) ?? key.slice(0, key.indexOf('|'));
+/** Where this sender goes: the reader's own choice first, then their profession, then the usual rules. */
+export function movedRole(key, moved = {}, profession = '') {
+  const { own, company, domain } = moveKeys(key);
+  return moved[own] ?? (company && moved[company]) ?? professionRole(profession, key.slice(0, key.indexOf('|')), domain);
 }
 
 function senderKey(mail, name) {

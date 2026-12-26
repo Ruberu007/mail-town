@@ -15,11 +15,11 @@ export class Stage {
     this.scene = new THREE.Scene();
     this.scene.add(new THREE.HemisphereLight('#fff3d9', '#9c9468', 1.75));
     const sun = new THREE.DirectionalLight('#ffdfae', 2.6);
-    sun.position.set(-9.6, 53, 41); sun.castShadow = true;
-    Object.assign(sun.shadow.camera, { left: -43, right: 43, top: 43, bottom: -43, near: 1, far: 130 });
+    sun.position.set(-11.6, 64, 49.5); sun.castShadow = true;
+    Object.assign(sun.shadow.camera, { left: -53, right: 53, top: 53, bottom: -53, near: 1, far: 160 });
     sun.shadow.mapSize.set(4096, 4096); sun.shadow.normalBias = .06;
     this.scene.add(sun);
-    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 240);
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 300);
     this.town = buildTown(this.scene);
     this.people = new Map();
     this.placeTags = {};
@@ -45,7 +45,7 @@ export class Stage {
     this.renderer.setSize(w, h, false); this.size = { w, h }; this.version++;
     if (this.isWhole) this.whole();
   }
-  get wholeWidth() { const { w, h } = this.size; return Math.max(w < 640 ? 40 : 2.09 * plan.wall, 1.49 * plan.wall * w / h); }
+  get wholeWidth() { const { w, h } = this.size; return Math.max(w < 640 ? 40 : 2.09 * plan.wall, 1.58 * plan.wall * w / h); }
   whole() { this.isWhole = true; this.go(0, 1.5, this.wholeWidth); }
   focus(role) { const p = PLACES[role]; if (!p) return this.go(0, -3, 24); this.go(p.front ? p.r : p.r - Math.sign(p.r) * 6.4, p.b - (p.front ? 2.6 : -1), 24); }
   go(r, b, across) {
@@ -71,7 +71,7 @@ export class Stage {
     const { w, h } = this.size, width = v.across, height = width * h / w;
     this.lift = this.calm || this.lift === undefined ? this.cover : this.lift + (this.cover - this.lift) * e;
     const up = this.lift / 2 * width / w, at = spot(v.r, v.b, 1.6);
-    this.camera.position.copy(at).add(new THREE.Vector3(56, 59.5, 56)); this.camera.lookAt(at);
+    this.camera.position.copy(at).add(new THREE.Vector3(68, 72.25, 68)); this.camera.lookAt(at);
     Object.assign(this.camera, { left: -width / 2, right: width / 2, top: height / 2 - up, bottom: -height / 2 - up });
     this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld();
   }
@@ -90,7 +90,7 @@ export class Stage {
   /** Everyone waits outside their own building; urgent visitors stand on the piazza. */
   sync(visitors, { crowds = false } = {}) {
     this.version++;
-    const cap = crowds ? 3 : 4, gap = crowds ? 3.7 : 2.9, lines = {};
+    const cap = plan.wall > 45 || crowds ? 3 : 4, gap = crowds ? 3.7 : 2.9, lines = {};
     for (const v of visitors) (lines[v.urgent ? 'urgent' : v.role] ??= []).push(v);
     const shown = new Map();
     for (const [place, line] of Object.entries(lines)) {

@@ -3,7 +3,7 @@ import { crowdIdentity, groupVisitors, movedRole, moveKeys } from '../../shared/
 /** What is waiting, kept and undoable. No drawing in here. */
 export class TownState {
   constructor({ api, storage, persist = true, onChange = () => {} }) {
-    Object.assign(this, { api, storage, persist, onChange, mails: [], away: new Set(), kept: new Set(), cleared: 0, history: [], more: false, account: null, seen: new Set(), hidden: new Set(), moved: {}, fresh: [] });
+    Object.assign(this, { api, storage, persist, onChange, mails: [], away: new Set(), kept: new Set(), cleared: 0, history: [], more: false, account: null, seen: new Set(), hidden: new Set(), moved: {}, profession: '', fresh: [] });
     this.queue = Promise.resolve();
   }
 
@@ -25,6 +25,7 @@ export class TownState {
     this.seen = new Set(Array.isArray(saved.seen) ? saved.seen : []);
     this.hidden = new Set(Array.isArray(saved.hidden) ? saved.hidden : []);
     this.moved = saved.moved && typeof saved.moved === 'object' ? saved.moved : {};
+    this.profession = typeof saved.profession === 'string' ? saved.profession : '';
     this.sort();
     this.save();
     this.onChange();
@@ -32,12 +33,13 @@ export class TownState {
 
   /** Gives every letter its building, and builds the ones that are new. */
   sort() {
-    for (const m of this.mails) { m.first ??= m.role; m.role = movedRole(crowdIdentity({ ...m, role: m.first }).key, this.moved); }
+    for (const m of this.mails) { m.first ??= m.role; m.role = movedRole(crowdIdentity({ ...m, role: m.first }).key, this.moved, this.profession); }
     this.arrive(this.mails.map(m => m.role));
   }
   arrive(roles) { this.fresh = [...new Set(roles)].filter(r => !this.seen.has(r)); this.fresh.forEach(r => this.seen.add(r)); return this.fresh; }
   remove(role) { this.hidden.add(role); this.save(); this.onChange(); }
   bringBack(role) { this.hidden.delete(role); this.seen.add(role); this.save(); this.onChange(); }
+  work(profession) { this.profession = profession; this.sort(); this.save(); this.onChange(); }
   /** key: a visitor's or crowd's own first key. Returns the company moved, if it was a whole one. */
   move(key, role) {
     const { own, domain, company } = moveKeys(key), whole = role === 'courier' && company;
@@ -102,6 +104,6 @@ export class TownState {
     this.onChange();
   }
   save() {
-    if (this.persist && this.key) try { this.storage.setItem(this.key, JSON.stringify({ kept: [...this.kept].slice(-5000), cleared: this.cleared, seen: [...this.seen], hidden: [...this.hidden], moved: this.moved })); } catch { /* storage full or blocked */ }
+    if (this.persist && this.key) try { this.storage.setItem(this.key, JSON.stringify({ kept: [...this.kept].slice(-5000), cleared: this.cleared, seen: [...this.seen], hidden: [...this.hidden], moved: this.moved, profession: this.profession })); } catch { /* storage full or blocked */ }
   }
 }

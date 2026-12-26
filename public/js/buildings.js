@@ -127,6 +127,48 @@ export const BUILD = {
     for (let i = 1; i < l; i++) g.add(...row(3, w * .94, 1.7 + i * 1.6, 1.42, .78));
     return g.add(put(group(cyl(.55, .34, .75, PALE, [0, .4, 0], 16), cyl(.6, .6, .1, GOLD, [0, .75, 0], 16), put(cyl(.09, .14, 1.1, GOLD, [.25, 1.05, 0], 10), { rot: [0, 0, -.5] })), { at: [0, h + 1, .1] }));
   },
+  // Chancery: a stair, a deep loggia and the scales of justice
+  chancery(l) {
+    const w = 4.4 + l * .5, W = '#ece2cf', h = 2.9 + (l - 1) * 1.6, g = group(...[0, 1, 2, 3].map(i => box(w + 1 - i * .25, .16, 4.8 - i * .4, i % 2 ? PALE : '#cfc6b6', [0, .08 + i * .16, .3])), box(w, h, 2.4, W, [0, .64 + h / 2, -.6]), box(w - .4, 2.1, .1, DARK, [0, 1.7, .62]), ...columns(Array.from({ length: 6 }, (_, i) => (i - 2.5) * (w - .4) / 5), .64, 2.2, 1.35), box(w + .1, .35, 1.4, PALE, [0, 3.1, .95]));
+    for (let i = 1; i < l; i++) g.add(...row(4, w * .94, 2.75 + i * 1.6, .62, .78));
+    const top = .64 + h;
+    return g.add(cornice(w, 2.5, top).translateZ(-.6), l === 1 ? pediment(w + .3, 1, 3.4, W, [0, 3.45, -.1]) : hip(w + .7, .9, 3.2, TILE, [0, top + .2, -.6]), put(group(cyl(.06, .08, 1.1, GOLD, [0, .55, 0], 8), box(1.3, .07, .07, GOLD, [0, 1, 0]), ...[-.6, .6].map(x => group(cyl(.015, .015, .4, GOLD, [x, .8, 0], 4), cyl(.24, .12, .1, GOLD, [x, .58, 0], 14))), ball(.12, GOLD, [0, 1.14, 0])), { at: [0, l === 1 ? 4.35 : top + 1, l === 1 ? .9 : -.6] }));
+  },
+  // Trading post: warehouse with a hoist, crates and barrels
+  trade(l) {
+    const w = 3.8 + l * .5, h = 2.6 + (l - 1) * 1.6, g = group(box(w, h, 3, '#c98a55', [0, h / 2, 0]), portal(1.52, WOOD, 1.1, -w / 4), portal(1.52, WOOD, 1.1, w / 4), box(w + .15, .12, 3.15, PALE, [0, 2.55, 0]), roof(w + .6, 1.4, 3.7, TILE, [0, h, 0]), put(box(.16, .16, 1.8, WOOD), { at: [w / 2 - .7, h + .35, 2.1] }), cyl(.02, .02, 1.5, DARK, [w / 2 - .7, h - .4, 2.9], 4), box(.6, .5, .6, '#dcb06a', [w / 2 - .7, h - 1.35, 2.9]), ...[[-w / 2 - .5, .45, 1.2], [-w / 2 - .5, .45, .3]].map(([x, y, z]) => group(cyl(.42, .42, .9, '#8a5a34', [x, y, z], 14), cyl(.44, .44, .08, DARK, [x, y + .25, z], 14), cyl(.44, .44, .08, DARK, [x, y - .25, z], 14))), box(.8, .7, .7, '#dcb06a', [w / 2 + .5, .35, .8]), box(.6, .5, .55, '#c79a4f', [w / 2 + .5, .95, .8]));
+    for (let i = 1; i < l; i++) g.add(...row(3, w * .94, 1.75 + i * 1.6, 1.52, .78));
+    return g;
+  },
+  // Hiring hall: a great notice board
+  jobs(l) {
+    const w = 3.8 + l * .5, h = 2.8 + (l - 1) * 1.6, g = group(box(w, h, 2.8, '#c9b2c4', [0, h / 2, 0]), portal(1.42, '#6d3a63', 1, -w * .26), box(w * .46, 1.6, .12, WOOD, [w * .2, 1.4, 1.46]), ...Array.from({ length: 6 }, (_, i) => put(box(.4, .5, .04, i % 3 === 1 ? '#f0d9a0' : PALE), { at: [w * .2 + (i % 3 - 1) * .55, 1.75 - Math.floor(i / 3) * .68, 1.55], rot: [0, 0, (i % 3 - 1) * .08] })), cornice(w, 2.8, h), ...(l > 1 ? row(3, w * .94, h - .9, 1.42, .78) : []));
+    return g.add(pediment(w + .3, 1.15, 3.2, '#d8c4d3', [0, h + .22, 0]), shield([0, h + .75, 1.68], '#6d3a63'), pennant([-w / 2 + .2, h + .3, 1.3], '#6d3a63', 1.5), pennant([w / 2 - .6, h + .3, 1.3], GOLD, 1.5));
+  },
+  // Giotto's campanile
+  bells(l) {
+    const W = '#f6ecd9', n = l + 2, g = group(box(3.2, .4, 3.2, STONE, [0, .2, 0]));
+    for (let i = 0; i < n; i++) { const y = .4 + i * 1.95; g.add(box(2.4, 1.95, 2.4, W, [0, y + .97, 0]), box(2.56, .13, 2.56, GREEN, [0, y + 1.9, 0]), box(2.46, .1, 2.46, '#d98c84', [0, y + .3, 0]), ...[-1.12, 1.12].map(x => box(.24, 1.95, .1, GREEN, [x, y + .97, 1.2])), i ? pane(0, y + 1.05, 1.21, .85, i === n - 1 ? DARK : undefined) : portal(1.22, RED, .75).translateY(.4)); }
+    const top = .4 + n * 1.95;
+    return g.add(cyl(.2, .42, .55, GOLD, [0, top - .95, 1.35], 14), box(2.9, .22, 2.9, PALE, [0, top + .1, 0]), hip(2.7, 1.2, 2.7, TILE, [0, top + .2, 0]), ball(.14, GOLD, [0, top + 1.45, 0]), group(cyl(.9, .9, .06, PALE, [2.7, 1.5, .6], 24).rotateX(Math.PI / 2), cyl(.1, .14, 1.4, STONE, [2.7, .7, .55], 8), box(.05, .55, .05, DARK, [2.7, 1.72, .66]), box(.35, .05, .05, DARK, [2.86, 1.5, .66])));
+  },
+  // Music hall: a curved front with red curtains
+  music(l) {
+    const r = 2 + l * .22, W = '#efd9b5', g = group(cyl(r + .3, r + .4, .3, STONE, [0, .15, 0], 32));
+    for (let i = 0; i < l + 1; i++) { const y = .3 + i * 2; g.add(cyl(r, r, 2, W, [0, y + 1, 0], 32), cyl(r + .16, r + .16, .16, PALE, [0, y + 1.98, 0], 32), ...Array.from({ length: 9 }, (_, j) => { const a = (j - 4) * .36, open = i === 0 && j === 4; return put(group(box(.52, 1.25, .12, open ? DARK : RED, [0, .7, 0]), put(cyl(.26, .26, .12, open ? DARK : RED), { at: [0, 1.32, 0], rot: [Math.PI / 2, 0, 0] }), ...[-.36, .36].map(x => cyl(.07, .08, 1.75, PALE, [x, .9, .06], 8)), !open && box(.05, 1.4, .14, '#7d1c20', [0, .75, 0])), { at: [Math.sin(a) * r, y, Math.cos(a) * r], rot: [0, a, 0] }); })); }
+    const top = .3 + (l + 1) * 2;
+    return g.add(cone(r + .35, 1.3, TILE, [0, top + .7, 0], 32), put(group(put(ring(.32, .06, GOLD, [0, .3, 0]), { scale: [1, 1.2, 1] }), box(.8, .08, .08, GOLD, [0, .72, 0]), ...[-.12, 0, .12].map(x => box(.02, .7, .02, GOLD, [x, .4, 0]))), { at: [0, top + 1.3, 0] }));
+  },
+  // Community hall after Brunelleschi's Ospedale degli Innocenti
+  community(l) {
+    const n = l + 3, w = n * 1.25, W = '#f3e6c8', g = group(...[0, 1, 2].map(i => box(w + .8 - i * .3, .15, 4.1 - i * .3, STONE, [0, .07 + i * .15, .2])), box(w, 2.5, 2, W, [0, 1.7, -.8]), arcade(w, 2.55, n, .28, '#e3d3b0', [0, .45, 1.35], .84), ...Array.from({ length: n + 1 }, (_, i) => cyl(.09, .11, 1.7, PALE, [(i - n / 2) * 1.25, 1.3, 1.52], 10)), box(w, .16, 2.6, W, [0, 3, .2]), ...Array.from({ length: n - 1 }, (_, i) => put(group(cyl(.25, .25, .06, BLUE), cyl(.29, .29, .04, PALE), ball(.1, PALE, [0, .05, 0])), { at: [(i - (n - 2) / 2) * 1.25, 2.68, 1.53], rot: [Math.PI / 2, 0, 0] })), box(w, 1.25, 3.2, W, [0, 3.65, -.1]), ...Array.from({ length: n }, (_, i) => box(.42, .62, .08, '#4d5f66', [(i - (n - 1) / 2) * 1.25, 3.7, 1.52])), cornice(w, 3.2, 4.3), hip(w + .7, .95, 3.9, TILE, [0, 4.5, -.1]));
+    return g;
+  },
+  // Post office: pigeonholes, a pillar box and a sealed letter over the door
+  post(l) {
+    const w = 3.8 + l * .5, g = palazzo(l + 1, w, 3, '#e3a77e', 2 + l, { door: RED }), h = g.userData.height, holes = (x, y) => box(.3, .24, .08, DARK, [x, y, 1.62]);
+    return g.add(...[-1, 1].flatMap(s => [box(.85, 1, .12, WOOD, [s * (w / 2 - .7), 1.1, 1.56]), ...[0, 1, 2].flatMap(j => [holes(s * (w / 2 - .7) - .2, .8 + j * .3), holes(s * (w / 2 - .7) + .2, .8 + j * .3)])]), put(group(box(1.5, .95, .12, PALE), put(box(.95, .05, .14, '#b9a88a'), { at: [-.36, .18, 0], rot: [0, 0, -.5] }), put(box(.95, .05, .14, '#b9a88a'), { at: [.36, .18, 0], rot: [0, 0, .5] }), ball(.16, RED, [0, -.05, .06])), { at: [0, h + .55, 1.85] }), group(cyl(.35, .38, 1.15, RED, [w / 2 + .75, .58, 1.4], 16), cyl(.42, .42, .1, RED, [w / 2 + .75, 1.2, 1.4], 16), dome(.36, RED, [w / 2 + .75, 1.24, 1.4]), box(.36, .07, .08, DARK, [w / 2 + .75, .95, 1.76])));
+  },
   // Dark alley: crooked medieval towers
   stranger(l) {
     const T = '#5a5060', U = '#473f4e';
