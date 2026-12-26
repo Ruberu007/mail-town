@@ -14,10 +14,21 @@ It runs on your own computer. Your mail goes from Gmail to your computer and now
 
 ## Try it with demo letters
 
-You need [Node.js](https://nodejs.org) 20 or newer. Then double-click **Mail Town (Windows)** or **Mail Town (Mac and
-Linux)** in this folder. Your browser opens the town at http://127.0.0.1:4310. Keep the small window open while you play.
+Double-click **Mail Town (Windows)** or **Mail Town (Mac and Linux)** in this folder. Your browser opens the town at
+http://127.0.0.1:4310. Keep the small window open while you play.
 
-In a terminal, `npm install` once and then `npm run play` do the same.
+There is nothing to install first. The first time, it downloads what is missing into this folder, which takes a minute or
+two; after that it opens at once.
+
+| What | From | When |
+|---|---|---|
+| Node.js, the engine (35 to 50 MB) | nodejs.org | Only if your computer has no Node.js 20 or newer |
+| The 3D engine and two fonts | registry.npmjs.org | The first time, after an update, or if one is missing |
+
+Every download must match a fingerprint kept in this project (`tools/node.txt` and `package-lock.json`), or it is thrown
+away. Nothing is installed on the computer itself, so deleting this folder removes everything.
+
+In a terminal, `npm run play` does the same if you have Node.js.
 
 | Key | Does |
 |---|---|
@@ -98,7 +109,7 @@ domains in `data/config.json`.
 - You sign in on Google's own page. Mail Town never sees a Gmail password.
 - Sign-ins, the Google key, your choices and undo steps are in one encrypted file, `data/vault.json` (scrypt and
   AES-256-GCM). Letters are never written to disk.
-- The program can only contact Google's two mail and sign-in hosts, encrypted. The page can only contact the program,
+- Once the downloads are done, the program can only contact Google's two mail and sign-in hosts, encrypted. The page can only contact the program,
   and other websites cannot use your open town.
 - It locks after an hour away (you can change that), and warns you when its own files have changed. That
   warning catches careless tampering; somebody with full control of your computer could remove it too.

@@ -18,3 +18,10 @@ against somebody planting a sniffer.
 
 **Cannot be solved by any app:** malware already running as the reader or administrator can watch the screen, keyboard and memory.
 **Rejected:** app passwords (full mailbox access, no scope); one shared public sign-in (needs Google's security review).
+
+## Opening it on any computer
+
+The launchers fetch what is missing, so nobody has to install Node.js. A pinned Node.js goes into `runtime/` and the npm
+packages into `node_modules/`, both inside the folder. Each file is checked against a SHA-256 kept in the repository before
+it is used. `tools/node.txt` was taken from the checksum list signed by a Node.js release key. To move to a newer Node.js,
+replace the lines in that file. Install scripts never run.
