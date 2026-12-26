@@ -12,7 +12,7 @@ const n = x => x.toLocaleString('en-US');
 /** Sorts old mail into crowds by sender. Runs in Node, and in the browser for the demo. */
 export class Backlog {
   constructor({ gmail, store, now = Date.now, random = Math.random }) {
-    Object.assign(this, { gmail, store, now, random, steps: [], queue: Promise.resolve() });
+    Object.assign(this, { gmail, store, now, random, steps: [], lot: LOT, moving: null, queue: Promise.resolve() });
     this.reset();
     this.ready = store.load().then(s => { this.steps = s; });
   }
@@ -23,7 +23,7 @@ export class Backlog {
 
   snapshot() {
     const crowds = [...this.crowds.values()].filter(c => c.ids.size).map(c => ({ key: c.key, name: c.name, role: c.role, count: c.ids.size })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-    return { phase: this.phase, error: this.error, code: this.error && this.errorCode, total: this.total, sorted: this.total - this.pending.size, left: crowds.reduce((s, c) => s + c.count, 0) + this.pending.size, crowds, canUndo: this.steps.length > 0 };
+    return { phase: this.phase, error: this.error, code: this.error && this.errorCode, total: this.total, sorted: this.total - this.pending.size, left: crowds.reduce((s, c) => s + c.count, 0) + this.pending.size, crowds, canUndo: this.steps.length > 0, moving: this.moving };
   }
 
   /** Starts, or carries on after a stop. Never rejects: the snapshot says what happened. */
@@ -155,7 +155,8 @@ export class Backlog {
       let done = 0;
       try {
         while (done < ids.length) {
-          const lot = ids.slice(done, done + LOT);
+          const lot = ids.slice(done, done + this.lot);
+          this.moving = { done, total: ids.length };
           step.ids.push(...lot); // written down first, so undo can never miss a letter that moved
           await this.store.save(this.steps = this.steps.slice(-20));
           await this.gmail.archive(lot);
@@ -165,7 +166,7 @@ export class Backlog {
       } catch (e) {
         if (['READ_ONLY', 'SIGNED_OUT'].includes(e.code) && !done) { this.steps.pop(); await this.store.save(this.steps); throw e; }
         throw Object.assign(problem(`${n(done)} of ${n(ids.length)} letters were archived, then it stopped. ${e.message}`, e.code), { cause: e });
-      }
+      } finally { this.moving = null; }
       return { name: crowd.name, count: done };
     });
   }
@@ -175,7 +176,8 @@ export class Backlog {
       await this.ready;
       const step = this.steps.at(-1);
       if (!step) throw problem('Nothing to undo.');
-      for (let i = 0; i < step.ids.length; i += LOT) await this.gmail.restore(step.ids.slice(i, i + LOT));
+      try { for (let i = 0; i < step.ids.length; i += this.lot) { this.moving = { done: i, total: step.ids.length }; await this.gmail.restore(step.ids.slice(i, i + this.lot)); } }
+      finally { this.moving = null; }
       this.steps.pop();
       await this.store.save(this.steps);
       for (const id of step.ids) this.crowds.get(this.home.get(id))?.ids.add(id);

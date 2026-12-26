@@ -1,4 +1,4 @@
-import { $, el, fill, plural, button, when, toast, ask, closeButton, frame } from './ui.js';
+import { $, el, fill, plural, button, when, toast, ask, closeButton, frame, link } from './ui.js';
 import { BacklogView } from './backlog.js';
 import { TownState } from './state.js';
 import { Stage } from './stage.js';
@@ -7,6 +7,8 @@ import { buildingsDialog, moveDialog } from './settings.js';
 import { drawAlley, clues, rescueWithCare } from './detective.js';
 import { LETTERS_PER_ORNAMENT, ornamentName } from './town.js';
 
+// Set when the town runs inside Claude and uses the Gmail connection there.
+const host = globalThis.mailTownHost ?? null;
 let failed = false, demo = false, status = {}, stage = null, state, busy = false;
 let spamStatus = 'none', selected = null, letterIndex = 0, place = null, days = 1;
 
@@ -65,7 +67,7 @@ function facts() {
 async function investigate() {
   if (state.hidden.has('stranger')) { spamStatus = 'none'; return; }
   const mine = state; spamStatus = 'looking';
-  try { const done = await mine.loadSpam(); if (mine !== state || !done) return; spamStatus = 'done'; }
+  try { const done = await mine.loadSpam(); if (mine !== state || !done) return; spamStatus = done === 'unavailable' ? done : 'done'; }
   catch (e) { if (mine !== state) return; console.warn(e); spamStatus = 'failed'; }
   const good = state.alley.filter(m => m.verdict === 'genuine').length; state.fresh = [];
   if (good) toast(`The detective found ${plural(good, 'letter')} in spam that ${good === 1 ? 'looks' : 'look'} genuine`);
@@ -133,7 +135,7 @@ async function undo() {
 }
 function open(mail) {
   if (demo) return toast('This is a demo letter, so there is nothing to open.');
-  window.open(mail.gmailUrl, '_blank', 'noopener');
+  const a = $('talk').querySelector('a[data-key=o]'); if (a) a.click(); else if (mail.gmailUrl) window.open(mail.gmailUrl, '_blank', 'noopener');
 }
 function stopVisiting(name, link) {
   ask(`Stop ${name} from visiting?`,
@@ -147,7 +149,17 @@ async function reveal(mail, target) {
 
 // ---- dialogs ----
 const askArchiving = () => ask('Let Mail Town move letters?', ['Mail Town can only read your mail right now. Google will ask you to let it make changes too.', 'Google’s wording is broad, but Mail Town only moves letters: out of the inbox, back in, or out of spam. It has no delete.'], 'Continue to Google', () => { location.href = '/auth/start?write=1'; });
+/** Inside Claude there is nothing to set up: one press, and Claude asks for permission. */
+async function openMine() {
+  if (busy) return;
+  busy = true; draw(); $('waiting').textContent = 'Asking Claude for your Gmail…';
+  try { await host.connect(); } catch (e) { busy = false; draw(); return ask('Your Gmail did not open', [e.message], null); }
+  busy = false; status.connected = status.canArchive = true;
+  if (mode === 'backlog') setMode('daily');
+  await start(false);
+}
 function connect() {
+  if (host) return demo ? openMine() : ask('Close your mail?', ['The town goes back to demo letters. Nothing changes in Gmail, and you can open your mail again at any time.'], 'Close my mail', async () => { await request('/api/disconnect', {}); status.connected = false; start(true); });
   if (status.connected && !demo) return ask('Disconnect Gmail?', ['Your sign-in is removed from this computer. Nothing changes in Gmail.'], 'Disconnect', async () => { try { await request('/api/disconnect', {}); location.reload(); } catch (e) { trouble(e); } });
   if (status.connected) return start(false);
   if (status.configured) { location.href = '/auth/start'; return; }
@@ -176,7 +188,7 @@ function draw() {
   const next = ornamentName(Math.floor(state.cleared / LETTERS_PER_ORNAMENT)), left = LETTERS_PER_ORNAMENT - state.cleared % LETTERS_PER_ORNAMENT;
   $('growth').textContent = next ? `${next} in ${plural(left, 'letter')}` : `Town complete. ${plural(state.cleared, 'letter')} handled.`;
   $('bar').value = next ? state.cleared % LETTERS_PER_ORNAMENT : LETTERS_PER_ORNAMENT;
-  $('connect').textContent = demo ? (status.connected ? 'Open my mail' : 'Connect Gmail') : status.connected ? 'Disconnect' : 'Connect Gmail';
+  $('connect').textContent = demo ? (status.connected ? 'Open my mail' : host ? 'Open my Gmail' : 'Connect Gmail') : status.connected ? (host ? 'Close my mail' : 'Disconnect') : 'Connect Gmail';
   $('connect').className = demo || !status.connected ? 'main' : '';
   $('undo').disabled = !state.canUndo;
   stage?.build(state.built); stage?.select(selected); stage?.sync(all); stage?.setPlaces(facts()); stage?.town.setGrowth(state.cleared); look();
@@ -197,7 +209,7 @@ function drawLetter() {
     v.mails.length > 1 && el('div', { className: 'steps' }, el('button', { textContent: 'Previous', onclick: () => move(-1) }), el('span', { textContent: `Letter ${letterIndex + 1} of ${v.mails.length}` }), el('button', { textContent: 'Next', onclick: () => move(1) })),
     el('div', { className: 'row' },
       v.role === 'stranger' && button('Rescue', 'R', () => rescue(mail), 'main'), mail.secret && el('button', { textContent: 'Show code', onclick: () => reveal(mail, body) }),
-      v.role !== 'stranger' && button('Archive', 'A', () => archive([mail]), 'main'), button(v.role === 'stranger' ? 'Leave in spam' : 'Keep', 'K', () => keep([mail])), button('Open in Gmail', 'O', () => open(mail)),
+      v.role !== 'stranger' && button('Archive', 'A', () => archive([mail]), 'main'), button(v.role === 'stranger' ? 'Leave in spam' : 'Keep', 'K', () => keep([mail])), mail.gmailUrl ? link('Open in Gmail', 'O', mail.gmailUrl) : button('Open in Gmail', 'O', () => open(mail)),
       mail.unsubscribe && button('Stop visiting', null, () => stopVisiting(mail.from.name || mail.from.email, mail.unsubscribe)),
       v.role !== 'stranger' && button('Wrong building?', null, () => moveDialog(state, state.keyOf(mail), v.name, moved), 'quiet'),
       v.role !== 'stranger' && v.mails.length > 1 && button(`Archive all ${v.mails.length}`, null, () => archiveAll(v))));
@@ -237,7 +249,7 @@ $('nearer').onclick = () => stage?.zoom(.75); $('farther').onclick = () => stage
 $('whole').onclick = () => { if (mode === 'backlog') { backlog.selected = backlog.crowd = null; backlog.draw(); } else { selected = place = null; draw(); } stage?.whole(); };
 $('buildings').onclick = () => buildingsDialog(state, { work: job => { state.work(job); state.fresh = []; moved(); }, remove: removeBuilding, back: role => { state.bringBack(role); state.fresh = []; if (role === 'stranger') investigate(); if (mode === 'backlog') backlog.refresh(); draw(); } });
 $('undo').onclick = () => (mode === 'backlog' ? backlog.undo() : undo());
-$('connect').onclick = () => (mode === 'backlog' ? backlog.scan(backlog.data.phase !== 'stopped') : connect());
+$('connect').onclick = () => (mode === 'backlog' ? backlog.scan(!['stopped', 'paused'].includes(backlog.data.phase)) : connect());
 $('modes').onclick = e => { if (e.target.dataset.mode && !busy) setMode(e.target.dataset.mode); };
 $('days').onclick = async e => {
   const d = Number(e.target.dataset.days); if (!d || busy) return;
@@ -255,5 +267,9 @@ addEventListener('keydown', e => {
 const back = new URLSearchParams(location.search).get('signin');
 if (back) history.replaceState(null, '', '/');
 try { status = await request('/api/status'); } catch (e) { toast(e.message, true); }
-await start(!status.connected);
+await start(!status.connected || Boolean(host));
+if (host) {
+  host.offerInstall($('install'));
+  if (host.remembered) openMine();
+}
 if (back && back !== 'done') toast(back === 'cancelled' ? 'Google sign-in was cancelled.' : back === 'NO_SCOPE' ? 'Gmail access was not ticked on the Google page. Connect again and tick the box.' : 'Google sign-in did not finish. Please try again.', true);

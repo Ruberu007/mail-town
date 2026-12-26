@@ -4,6 +4,13 @@ Your mail as a small Renaissance town. Each sender is a character who waits outs
 their letters: town criers at the Print House, a Medici banker at the Bank, a plague doctor in the Dark Alley.
 It runs on your own computer. Your mail goes from Gmail to your computer and nowhere else.
 
+## Two ways to play
+
+- **Open and play:** the same town as a page in Claude, using your Gmail connection there. Nothing to set up. It has no
+  spam detective and no unsubscribe links, because that connection does not offer them. `npm run demo` builds it
+  into `dist-demo/`.
+- **On your own computer:** everything, including the detective. It needs a Google key, made once (below).
+
 ## Try it with demo letters
 
 You need [Node.js](https://nodejs.org) 20 or newer.

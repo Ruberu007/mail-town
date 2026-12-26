@@ -5,6 +5,7 @@
 [hidden] { display: none !important; }
 body { margin: 0; height: 100dvh; display: grid; grid-template-columns: 19rem minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); overflow: hidden; background: #8fb5b2; }
 button { font: inherit; font-weight: 600; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: .5rem; padding: .5rem .8rem; cursor: pointer; }
+.btn { display: inline-flex; align-items: center; font: inherit; font-weight: 600; color: var(--ink) !important; background: #fff; border: 1px solid var(--line); border-radius: .5rem; padding: .5rem .8rem; text-decoration: none; } .btn.quiet { background: none; border-color: transparent; color: var(--teal) !important; padding-inline: .4rem; } .btn:hover { border-color: var(--soft); }
 button:hover { border-color: var(--soft); }
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
@@ -93,7 +94,7 @@ dialog::backdrop { background: rgb(43 33 28 / .5); } dialog h2 { margin: 0 0 .6r
   #list { display: flex; gap: .4rem; overflow: auto hidden; padding: 0 .8rem .5rem; flex: none; } #list li { flex: none; }
   #list button { background: #fff; border-color: var(--line); max-width: 11rem; padding: .5rem .7rem; } #list span { display: none; }
   #queue footer { display: flex; align-items: center; gap: .6rem; padding: .45rem .8rem; } #growth, #bar { display: none; } #queue .row { margin: 0; flex: 1; } .ages button { padding: .35rem .5rem; }
-  kbd { display: none; } button { min-height: 2.75rem; } .place { min-height: 0; font-size: .75rem; }
+  kbd { display: none; } button, .btn { min-height: 2.75rem; } .place { min-height: 0; font-size: .75rem; }
   #talk { bottom: .7rem; width: calc(100% - 1.4rem); padding: .9rem 1rem; max-height: 75%; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -59,7 +59,7 @@ export class TownState {
     const here = new Set(mails.map(m => m.id));
     this.mails.push(...got.letters.filter(m => !here.has(m.id)));
     this.sort(); this.save(); this.onChange();
-    return true;
+    return got.unavailable ? 'unavailable' : true;
   }
   /** Out of spam, into the inbox, and off to the building where it belongs. */
   async rescue(ids) {

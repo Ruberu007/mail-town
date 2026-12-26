@@ -1,4 +1,4 @@
-import { $, el, fill, plural, button, when, toast, ask, closeButton, frame } from './ui.js';
+import { $, el, fill, plural, button, when, toast, ask, closeButton, frame, link } from './ui.js';
 import { PLACES } from './places.js';
 import { movedRole } from '../../shared/visitors.js';
 
@@ -86,21 +86,19 @@ export class BacklogView {
   }
   async run(job) {
     this.busy = true; this.draw();
+    // Clearing hundreds of letters can take minutes, so say how far it is.
+    const watch = setInterval(async () => { try { const { moving } = await this.request('/api/backlog'), b = $('talk').querySelector('.main'); if (this.busy && moving && b) b.textContent = `${moving.done.toLocaleString()} of ${moving.total.toLocaleString()} done…`; } catch { /* the job itself reports trouble */ } }, 900);
     try { await job(); }
     catch (e) {
       this.trouble(e);
       try { this.data = this.own(await this.request('/api/backlog')); } catch { /* already told */ }
       if (this.data.crowds.some(c => c.key === this.selected)) this.choose(this.selected); else this.selected = this.crowd = null;
     }
-    this.busy = false; this.draw(); this.poll();
+    clearInterval(watch); this.busy = false; this.draw(); this.poll();
   }
   filter(role) { this.place = this.place === role ? null : role; this.selected = this.crowd = null; this.limit = PAGE; this.draw(); }
-  open() {
-    if (!this.crowd) return;
-    if (this.isDemo()) return toast('These are demo letters, so there is nothing to open.');
-    const q = `in:inbox (${this.crowd.addresses.slice(0, 10).map(a => `from:${a}`).join(' OR ')})`;
-    window.open(`https://mail.google.com/mail/?authuser=${encodeURIComponent(this.account() ?? '')}#search/${encodeURIComponent(q)}`, '_blank', 'noopener');
-  }
+  get gmailLink() { const q = `in:inbox (${this.crowd.addresses.slice(0, 10).map(a => `from:${a}`).join(' OR ')})`; return `https://mail.google.com/mail/?authuser=${encodeURIComponent(this.account() ?? '')}#search/${encodeURIComponent(q)}`; }
+  open() { if (this.isDemo()) return toast('These are demo letters, so there is nothing to open.'); $('talk').querySelector('a[data-key=o]')?.click(); }
   key(k) { return { z: () => this.undo(), n: () => this.step(1), p: () => this.step(-1), arrowdown: () => this.step(1), arrowup: () => this.step(-1), escape: () => (this.selected ? this.close() : this.place && this.filter(this.place)), ...(this.crowd && { a: () => this.archive(), o: () => this.open() }) }[k]; }
 
   visitorOf(c) { return { key: 'old|' + c.key, pick: c.key, name: c.name, role: c.role, urgent: false, latest: 0, count: c.count }; }
@@ -119,12 +117,12 @@ export class BacklogView {
     if (!this.active) return;
     const d = this.data, all = this.visible, list = $('list'), unsorted = d.total - d.sorted, left = this.crowds.reduce((n, c) => n + c.count, 0) + (this.sorting || d.phase === 'stopped' ? unsorted : 0);
     $('waiting').textContent = d.phase === 'counting' ? `Counting old letters… ${d.total.toLocaleString()}` : d.phase === 'idle' ? 'Looking for old letters…' : left ? `${plural(left, 'old letter')}${this.sorting ? '' : ` from ${plural(this.crowds.length, 'sender')}`}` : 'No backlog left. The town is clear.';
-    $('growth').textContent = d.phase === 'sorting' ? `Sorted ${d.sorted.toLocaleString()} of ${d.total.toLocaleString()}` : d.phase === 'stopped' ? 'Sorting stopped before the end' : d.phase === 'done' ? 'Starred mail and the last 7 days are left out' : '';
+    $('growth').textContent = d.phase === 'sorting' && d.paged ? `Sorted ${d.total.toLocaleString()} so far…` : d.phase === 'paused' ? `The newest ${d.total.toLocaleString()} old letters are sorted` : d.phase === 'sorting' ? `Sorted ${d.sorted.toLocaleString()} of ${d.total.toLocaleString()}` : d.phase === 'stopped' ? 'Sorting stopped before the end' : d.phase === 'done' ? 'Starred mail and the last 7 days are left out' : '';
     $('bar').max = d.total || 1; $('bar').value = d.phase === 'counting' ? 0 : d.sorted;
-    $('bar').hidden = d.phase === 'done' || d.phase === 'idle';
+    $('bar').hidden = d.paged || d.phase === 'done' || d.phase === 'idle';
     const go = $('connect');
-    go.hidden = this.sorting || d.phase === 'idle'; go.className = d.phase === 'stopped' ? 'main' : '';
-    go.textContent = d.phase === 'stopped' ? 'Continue sorting' : 'Sort again';
+    go.hidden = this.sorting || d.phase === 'idle'; go.className = ['stopped', 'paused'].includes(d.phase) ? 'main' : '';
+    go.textContent = d.phase === 'stopped' ? 'Continue sorting' : d.phase === 'paused' ? 'Sort 1,000 more' : 'Sort again';
     $('undo').disabled = !d.canUndo || this.busy;
     // Rows would jump under the pointer while counts are still changing.
     if (!(polled && this.sorting && list.matches(':hover, :focus-within') && list.children.length > 1)) {
@@ -159,6 +157,6 @@ export class BacklogView {
       el('ul', { className: 'samples' }, ...c.samples.map(s => el('li', {}, el('span', { textContent: s.subject }), el('time', { textContent: when(s.date) })))),
       choices.length > 1 && el('div', { className: 'ages', role: 'group', ariaLabel: 'Older than' }, el('span', { textContent: 'Older than' }), ...choices.map(a => { const b = el('button', { onclick: () => { this.days = a.days; this.card(); } }, SHORT[a.days], el('b', { textContent: a.count.toLocaleString() })); b.setAttribute('aria-pressed', String(a.count === count)); return b; })),
       el('div', { className: 'row' }, el('button', { className: 'main', disabled: this.busy, onclick: () => this.archive() }, this.busy ? 'Archiving…' : `Archive ${plural(count, 'letter')}`, el('kbd', { textContent: 'A' })),
-        button('Leave them', 'N', () => this.step(1)), button('See in Gmail', 'O', () => this.open()), c.unsubscribe && button('Stop visiting', null, () => this.stopVisiting(c.name, c.unsubscribe)), button('Wrong building?', null, () => this.wrong(c.key, c.name), 'quiet')));
+        button('Leave them', 'N', () => this.step(1)), this.isDemo() ? button('See in Gmail', 'O', () => this.open()) : link('See in Gmail', 'O', this.gmailLink), c.unsubscribe && button('Stop visiting', null, () => this.stopVisiting(c.name, c.unsubscribe)), button('Wrong building?', null, () => this.wrong(c.key, c.name), 'quiet')));
   }
 }

@@ -10,6 +10,8 @@ export const fill = (box, ...kids) => box.replaceChildren(...kids.filter(Boolean
 export const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
 export const button = (text, key, onclick, className = '') => el('button', { className, onclick }, text, key && el('kbd', { textContent: key }));
 export const when = date => new Intl.DateTimeFormat(undefined, Date.now() - date < 20 * 3600e3 ? { timeStyle: 'short' } : Date.now() - date < 300 * 86400e3 ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
+/** A real link that looks like a button. Some apps block pages from opening windows any other way. */
+export const link = (text, key, href, className = '') => { const a = el('a', { className: 'btn ' + className, href, target: '_blank', rel: 'noopener noreferrer' }, text, key && el('kbd', { textContent: key })); if (key) a.dataset.key = key.toLowerCase(); return a; };
 
 let timer;
 export function toast(text, bad = false) {
