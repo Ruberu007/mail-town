@@ -1,10 +1,9 @@
 import { THREE, spot, hash } from './kit.js';
 import { makeCharacter, setFollowers, animate, dispose } from './people.js';
 import { buildTown } from './town.js';
-import { PLACES, queueSpot } from './places.js';
+import { PLACES, queueSpot, arrange, town as plan } from './places.js';
 
-const GATE = [0, -29], SIZE = 1.5, CROWD_SIZE = 1.3;
-const FAR = 66; // units across when the whole town shows
+const SIZE = 1.5, CROWD_SIZE = 1.3;
 
 export class Stage {
   constructor({ canvas, labels, onPick, onPlace }) {
@@ -16,8 +15,8 @@ export class Stage {
     this.scene = new THREE.Scene();
     this.scene.add(new THREE.HemisphereLight('#fff3d9', '#9c9468', 1.75));
     const sun = new THREE.DirectionalLight('#ffdfae', 2.6);
-    sun.position.set(-8, 44, 34); sun.castShadow = true;
-    Object.assign(sun.shadow.camera, { left: -35, right: 35, top: 35, bottom: -35, near: 1, far: 110 });
+    sun.position.set(-9.6, 53, 41); sun.castShadow = true;
+    Object.assign(sun.shadow.camera, { left: -43, right: 43, top: 43, bottom: -43, near: 1, far: 130 });
     sun.shadow.mapSize.set(4096, 4096); sun.shadow.normalBias = .06;
     this.scene.add(sun);
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 240);
@@ -30,7 +29,8 @@ export class Stage {
       tag.addEventListener('click', () => onPlace(role));
       labels.append(tag); this.placeTags[role] = tag;
     }
-    this.view = { r: 0, b: 0, across: FAR }; this.goal = { ...this.view };
+    this.view = { r: 0, b: 0, across: 66 }; this.goal = { ...this.view };
+    this.build([]);
     this.listen();
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
     this.resize(); this.whole(); this.view = { ...this.goal };
@@ -45,9 +45,9 @@ export class Stage {
     this.renderer.setSize(w, h, false); this.size = { w, h }; this.version++;
     if (this.isWhole) this.whole();
   }
-  get wholeWidth() { const { w, h } = this.size; return Math.max(w < 640 ? 40 : FAR, 47 * w / h); }
+  get wholeWidth() { const { w, h } = this.size; return Math.max(w < 640 ? 40 : 2.09 * plan.wall, 1.49 * plan.wall * w / h); }
   whole() { this.isWhole = true; this.go(0, 1.5, this.wholeWidth); }
-  focus(role) { const p = PLACES[role]; if (!p) return this.go(0, -3, 24); this.go(p.r * (p.b > 15 || !p.r ? 1 : .74), p.b - (p.b > 15 ? 2.6 : -1), 24); }
+  focus(role) { const p = PLACES[role]; if (!p) return this.go(0, -3, 24); this.go(p.front ? p.r : p.r - Math.sign(p.r) * 6.4, p.b - (p.front ? 2.6 : -1), 24); }
   go(r, b, across) {
     if (across !== this.wholeWidth) this.isWhole = false;
     const narrow = this.size.w < 640 && across < 30 ? .72 : 1;
@@ -61,7 +61,7 @@ export class Stage {
     this.isWhole = false; this.goal.across = across; if (this.calm) this.view = { ...this.goal }; this.version++;
   }
   drag(dx, dy) {
-    const k = this.view.across / this.size.w, lim = v => Math.max(-28, Math.min(28, v));
+    const k = this.view.across / this.size.w, lim = v => Math.max(-plan.wall, Math.min(plan.wall, v));
     this.goal.r = lim(this.goal.r - dx * k); this.goal.b = lim(this.goal.b + dy * k / .6);
     this.view.r = this.goal.r; this.view.b = this.goal.b; this.isWhole = false; this.version++;
   }
@@ -77,6 +77,14 @@ export class Stage {
   }
   /** px of the bottom hidden behind the letter card */
   setCover(px) { if (px !== this.cover) { this.cover = px; this.version++; } }
+
+  /** Only the buildings this person's mail needs. */
+  build(roles) {
+    const now = [...roles].sort().join();
+    if (now === this.standing) return;
+    this.standing = now; arrange(roles); this.town.arrange(); this.version++;
+    if (this.size && this.isWhole) this.whole();
+  }
 
   // ---- people ----
   /** Everyone waits outside their own building; urgent visitors stand on the piazza. */
@@ -97,10 +105,10 @@ export class Stage {
       if (p?.leaving) { this.remove(p); p = null; }
       if (!p) {
         const root = makeCharacter(v), tag = document.createElement('div');
-        root.position.copy(spot(...GATE)); root.scale.setScalar(SIZE); root.visible = false;
+        root.position.copy(spot(0, -plan.wall + 2)); root.scale.setScalar(SIZE); root.visible = false;
         root.traverse(o => { o.userData.key = key; });
         tag.className = 'tag'; tag.setAttribute('aria-hidden', 'true'); this.labels.append(tag);
-        p = { key, root, tag, seed: hash(key) % 7, wait: this.calm ? 0 : i++ * .12, path: at[1] > 8 ? [[0, -9], [Math.sign(at[0]) * 6.5, 1]] : [[0, at[1] < -12 ? -20 : -9]] };
+        p = { key, root, tag, seed: hash(key) % 7, wait: this.calm ? 0 : i++ * .12, path: at[1] > 5 ? [[0, -9], [Math.sign(at[0]) * 6.5, 1]] : [[0, at[1] < -12 ? -20 : -9]] };
         this.people.set(key, p); this.scene.add(root);
       }
       p.visitor = v; p.home = at; p.gap = gap;
@@ -117,11 +125,11 @@ export class Stage {
   /** Say how the next departure of this visitor should look. */
   sendTo(key, role) { const p = this.people.get(key); if (p) p.exit = role; }
   leave(key) {
-    const p = this.people.get(key), [r, b] = p.home, door = PLACES[p.exit];
+    const p = this.people.get(key), [r, b] = p.home, door = plan.built.includes(p.exit) ? PLACES[p.exit] : null;
     p.leaving = true;
     if (this.calm) return this.remove(p);
-    p.path = door ? [] : b > 8 ? [[Math.sign(r) * 6.5, 1], [0, -9]] : [[0, b < -12 ? -20 : -9]];
-    p.home = door ? [door.r * (door.b > 15 ? 1 : .93), door.b - 2] : GATE;
+    p.path = door ? [] : b > 5 ? [[Math.sign(r) * 6.5, 1], [0, -9]] : [[0, b < -12 ? -20 : -9]];
+    p.home = door ? [door.front ? door.r : door.r * .93, door.b - 2] : [0, -plan.wall + 2];
   }
   remove(p) { this.scene.remove(p.root); dispose(p.root); p.tag.remove(); if (this.people.get(p.key) === p) this.people.delete(p.key); }
   select(key) { if (this.selected !== key) { this.selected = key; this.version++; } }
@@ -151,7 +159,7 @@ export class Stage {
       p.tag.style.maxWidth = `${chosen ? 240 : Math.max(64, p.gap * px - 8)}px`;
       p.tag.hidden = p.leaving; p.tag.classList.toggle('open', chosen); p.tag.classList.toggle('named', near && !chosen);
     }
-    for (const [role, p] of Object.entries(this.town.places)) this.place(this.placeTags[role], p.group.position, p.top + .5);
+    for (const [role, p] of Object.entries(this.town.places)) { this.placeTags[role].hidden = !plan.built.includes(role); this.place(this.placeTags[role], p.group.position, p.top + .5); }
     if (!this.calm) this.town.clouds.forEach((c, i) => { c.position.x += Math.sin(t * .1 + i) * .004; });
     this.town.tick(this.calm ? 1 : dt);
     this.renderer.render(this.scene, this.camera);
@@ -185,7 +193,7 @@ export class Stage {
     ray.setFromCamera(new THREE.Vector2(x / r.width * 2 - 1, 1 - y / r.height * 2), this.camera);
     const people = ray.intersectObjects([...this.people.values()].filter(p => !p.leaving && p.root.visible).map(p => p.root), true)[0];
     if (people) return { key: people.object.userData.key };
-    let o = ray.intersectObjects(Object.values(this.town.places).map(p => p.group), true)[0]?.object;
+    let o = ray.intersectObjects(plan.built.map(r => this.town.places[r].group), true)[0]?.object;
     while (o && !o.userData.role) o = o.parent;
     if (o) return { role: o.userData.role };
     // Small targets on a phone: accept a near miss.

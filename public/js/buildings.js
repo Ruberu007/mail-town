@@ -91,6 +91,42 @@ export const BUILD = {
     const tent = (x, z, r, a, b, h) => group(...Array.from({ length: 10 }, (_, i) => { const t = i * Math.PI / 5; return put(box(r * .64, h, .06, i % 2 ? a : b), { at: [x + Math.sin(t) * r * .96, h / 2, z + Math.cos(t) * r * .96], rot: [0, t, 0] }); }), box(.75, h * .82, .12, DARK, [x, h * .41, z + r * .98]), cone(r * 1.22, h * .85, a, [x, h * 1.4, z], 10), cyl(r * 1.23, r * 1.23, .14, GOLD, [x, h, z], 10), pennant([x, h * 1.78, z], b === PALE ? RED : b, 1));
     return group(tent(0, 0, 1.35 + l * .15, RED, PALE, 1.8), l > 1 && tent(-3.1, -.3, 1.15, BLUE, GOLD, 1.5), l > 2 && tent(3.1, -.3, 1.15, '#3f6b4a', PALE, 1.5), group(box(1.3, .6, .6, WOOD, [2.0, .3, 1.5]), ...[-.4, 0, .4].map((d, i) => ball(.17, ['#e8b93a', '#d8452e', '#3f8a7a'][i], [2.0 + d, .74, 1.5]))));
   },
+  // Academy after Raphael's School of Athens: steps, a great vault, statues
+  learning(l) {
+    const w = 4.2 + l * .5, h = 3 + l * .5, W = '#eedfc0';
+    const g = group(...[0, 1, 2].map(i => box(w + 1.4 - i * .4, .2, 4.6 - i * .4, i % 2 ? PALE : STONE, [0, .1 + i * .2, .1])), box(w, h, 2.6, W, [0, .6 + h / 2, -.5]), put(cyl(1.25, 1.25, .3, PALE), { at: [0, .6 + h * .55, .85], rot: [Math.PI / 2, 0, 0] }), box(2.5, h * .55, .3, PALE, [0, .6 + h * .275, .85]), put(cyl(1, 1, .4, BLUE), { at: [0, .6 + h * .55, .86], rot: [Math.PI / 2, 0, 0] }), box(2, h * .55, .4, BLUE, [0, .6 + h * .275, .86]), ...[[0, .55], [-.5, .3], [.5, .3], [.2, -.1], [-.3, -.2]].map(([x, y]) => ball(.06, GOLD, [x, .6 + h * .55 + y, 1.08])), ...columns([-w / 2 + .3, -1.45, 1.45, w / 2 - .3], .6, h - .2, 1.05), cornice(w, 2.9, h + .55), pediment(w + .2, 1, 3.1, W, [0, h + .8, -.35]));
+    if (l > 1) g.add(...[-1, 1].map(s => group(cyl(.22, .28, .5, PALE, [s * (w / 2), h + .95, 1], 8), ball(.2, PALE, [s * (w / 2), h + 1.35, 1]), cyl(.13, .2, .5, PALE, [s * (w / 2), h + 1.05, 1], 8))));
+    if (l > 2) g.add(cyl(1, 1, .7, W, [0, h + 1.6, -.9], 16), dome(1.05, TILE, [0, h + 1.95, -.9]), ball(.13, GOLD, [0, h + 3.05, -.9]));
+    return g;
+  },
+  // Leonardo's workshop: great gears and a flying machine on the roof
+  tech(l) {
+    const w = 3.8 + l * .5, h = 2.4 + (l - 1) * 1.1, T = '#cf9a62';
+    const gear = (x, y, r, c) => put(group(cyl(r, r, .14, c), cyl(r * .35, r * .35, .2, DARK), ...Array.from({ length: 12 }, (_, i) => put(box(r * .24, .14, r * .26, c), { at: [Math.sin(i * Math.PI / 6) * r * 1.08, 0, Math.cos(i * Math.PI / 6) * r * 1.08], rot: [0, i * Math.PI / 6, 0] }))), { at: [x, y, 1.62], rot: [Math.PI / 2, 0, 0] });
+    const wing = s => put(group(...[0, 1, 2, 3].map(i => put(box(.05, .05, 1.5 - i * .2, WOOD), { at: [s * (.6 + i * .55), 0, .4 - i * .1] })), box(2.3, .05, .06, WOOD, [s * 1.2, .02, -.3]), put(box(2.2, .025, 1.15, '#f3e6c8'), { at: [s * 1.25, -.02, .25] })), { rot: [0, 0, s * .28] });
+    return group(box(w, h, 3, T, [0, h / 2, 0]), ...[-w / 2 + .1, 0, w / 2 - .1].map(x => box(.16, h, .1, WOOD, [x, h / 2, 1.53])), box(w, .16, .1, WOOD, [0, h - .1, 1.53]), portal(1.52, WOOD, .95, -w / 4), gear(w / 4, 1.35, .62, GOLD), gear(w / 4 - .85, 2.15, .36, '#b9794c'), ...(l > 1 ? [pane(w / 4, h - .85, 1.52, .7), pane(-w / 4, h - .85, 1.52, .7)] : []), roof(w + .6, 1.2, 3.7, TILE, [0, h, 0]), put(group(wing(-1), wing(1), put(cyl(.16, .1, 1.7, WOOD), { rot: [Math.PI / 2, 0, 0] })), { at: [0, h + 1.75, .2], scale: .8 + l * .12, rot: [.15, 0, 0] }), cyl(.06, .06, .9, WOOD, [0, h + 1.3, .2], 6), group(box(1, .5, .6, WOOD, [w / 2 + .5, .25, 1.2]), put(cyl(.1, .1, .9, PALE), { at: [w / 2 + .5, .6, 1.2], rot: [0, 0, 1.3] })));
+  },
+  // Toll house with a barrier and strongbox
+  bills(l) {
+    const w = 3.4 + l * .5, g = palazzo(l + 1, w, 2.8, '#b9bd98', 2 + (l > 1), { door: '#4a5d52' }), h = g.userData.height;
+    return g.add(put(group(box(.9, 1.15, .06, PALE), ...[.3, .12, -.06, -.24].map(y => box(.62, .06, .08, '#8b7f69', [0, y, 0])), ball(.13, RED, [.22, -.44, .05])), { at: [0, h - .55, 1.52] }), ...Array.from({ length: 6 }, (_, i) => box(.55, .2, .2, i % 2 ? PALE : RED, [w / 2 + .5 + i * .5 - .8, 1.05, 2])), box(.3, 1.2, .3, STONE, [w / 2 - .35, .6, 2]), group(box(1, .55, .65, WOOD, [-w / 2 + .2, .28, 2]), put(cyl(.33, .33, 1, '#7d5434'), { at: [-w / 2 + .2, .55, 2], rot: [0, 0, Math.PI / 2] }), box(.14, .3, .7, GOLD, [-w / 2 + .2, .6, 2])));
+  },
+  // Harbour inn with a caravel in dry dock
+  travel(l) {
+    const w = 2.8 + l * .3, hull = '#8a5a34', sail = (x, y, a, c) => group(put(cyl(a, a * .92, a * 1.35, PALE, undefined, 14), { at: [x, y, .1], scale: [1, 1, .3] }), box(a * .3, a * 1.1, .05, c, [x, y, a * .3 + .1]), box(a * 1.2, a * .28, .05, c, [x, y + .05, a * .3 + .1]));
+    const g = group(box(w, 2.4, 2.6, '#e3b98a', [-1.9, 1.2, -.3]), portal(1.02, BLUE, .85, -1.9), ...[-1, 1].map(s => pane(-1.9 + s * (w / 2 - .5), 1.35, 1.02, .62)));
+    let y = 2.4;
+    for (let i = 1; i < l; i++, y += 1.6) g.add(box(w, 1.6, 2.6, i % 2 ? '#d98f6b' : '#e3b98a', [-1.9, y + .8, -.3]), ...[-.7, .7].map(x => pane(-1.9 + x, y + .75, 1.02, .68)), box(w + .15, .1, 2.8, PALE, [-1.9, y, -.3]));
+    g.add(hip(w + .7, 1, 3.2, TILE, [-1.9, y, -.3]));
+    const boat = group(put(cyl(.75, .4, 1, hull, [0, .95, 0], 16), { scale: [1.9, 1, 1] }), box(.9, .75, 1.1, '#a56c37', [1.1, 1.6, 0]), box(.7, .45, .9, '#a56c37', [-1.25, 1.5, 0]), box(2.9, .1, 1.35, GOLD, [0, 1.32, 0]), cyl(.06, .07, 3.6, WOOD, [0, 2.9, 0], 8), sail(0, 2.75, .95, RED), l > 1 && group(cyl(.05, .06, 2.7, WOOD, [-1.15, 2.6, 0], 8), sail(-1.15, 2.6, .6, BLUE)), pennant([0, 4.5, 0], RED, .8), ...[-.7, .7].map(x => box(.2, .55, 1.5, WOOD, [x, .27, 0])));
+    return g.add(put(boat, { at: [1.75, 0, .7], rot: [0, -.35, 0], scale: .85 + l * .08 }));
+  },
+  // Apothecary: jars in the window, a mortar on the roof
+  health(l) {
+    const w = 3.4 + l * .5, h = 2.5 + (l - 1) * 1.6, g = group(box(w, h, 2.8, '#dfe0c2', [0, h / 2, 0]), box(w * .52, 1.2, .12, DARK, [w * .2, 1.35, 1.4]), ...[.95, 1.45].flatMap(y => [box(w * .52, .07, .3, WOOD, [w * .2, y - .17, 1.5]), ...[-.6, -.2, .2, .6].map((x, i) => group(cyl(.13, .13, .24, ['#c8436a', '#3f8a7a', GOLD, BLUE][(i + (y > 1)) % 4], [w * .2 + x, y, 1.52], 10), cyl(.09, .09, .07, PALE, [w * .2 + x, y + .15, 1.52], 8)))]), portal(1.42, '#3f6b4a', .85, -w * .3), box(w * .6, .1, .8, '#5f8f6a', [w * .2, 2.12, 1.7]), cornice(w, 2.8, h), hip(w + .8, 1, 3.5, '#6f9472', [0, h + .2, 0]));
+    for (let i = 1; i < l; i++) g.add(...row(3, w * .94, 1.7 + i * 1.6, 1.42, .78));
+    return g.add(put(group(cyl(.55, .34, .75, PALE, [0, .4, 0], 16), cyl(.6, .6, .1, GOLD, [0, .75, 0], 16), put(cyl(.09, .14, 1.1, GOLD, [.25, 1.05, 0], 10), { rot: [0, 0, -.5] })), { at: [0, h + 1, .1] }));
+  },
   // Dark alley: crooked medieval towers
   stranger(l) {
     const T = '#5a5060', U = '#473f4e';

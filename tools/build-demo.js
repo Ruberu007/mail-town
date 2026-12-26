@@ -12,7 +12,7 @@ const edit = async (f, ...pairs) => { let s = await readFile(`${out}/${f}`, 'utf
 await edit('index.html', ['href="/', 'href="'], ['<title>Mail Town</title>', '<title>Mail Town</title>\n<meta name="claude:search" content="Mail Town demo: an email inbox shown as a small 3D post town. Each sender is a character who walks in with letters to keep, archive or undo. All letters are invented.">'], ['<script type="module" src="/js/main.js">', '<script type="module" src="js/demo-api.js"></script>\n<script type="module" src="js/main.js">']);
 await edit('style.css', ['url(/fonts/', 'url(fonts/'], ['url(/fonts-title/', 'url(fonts/']);
 await edit('js/kit.js', ["'/vendor/", "'../vendor/"]);
-await edit('js/state.js', ["'../../shared/", "'../shared/"]);
+for (const f of ['state', 'backlog', 'settings']) await edit(`js/${f}.js`, ["'../../shared/", "'../shared/"]);
 await writeFile(`${out}/js/demo-api.js`, `import { demoMails, demoReceipts, demoReveal } from '../src/demo.js';
 import { sumReceipts } from '../shared/visitors.js';
 import { Backlog, backlogRoutes, memoryStore } from '../src/backlog.js';

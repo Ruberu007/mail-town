@@ -9,6 +9,18 @@ function ownerDomain(email) {
 
 const PLATFORMS = { 'facebookmail.com': 'Facebook', 'facebook.com': 'Facebook', 'linkedin.com': 'LinkedIn', 'redditmail.com': 'Reddit', 'instagram.com': 'Instagram', 'youtube.com': 'YouTube', 'x.com': 'X', 'quora.com': 'Quora', 'discord.com': 'Discord' };
 
+const PUBLIC_MAIL = new Set(['gmail.com', 'googlemail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'live.com', 'icloud.com', 'me.com', 'proton.me', 'protonmail.com', 'aol.com', 'gmx.com', 'substack.com', 'medium.com', 'stripe.com']);
+/** The two names a sender can be moved under: just them, or everyone at their company. */
+export function moveKeys(key) {
+  const own = key.slice(key.indexOf('|') + 1), first = own.split('|')[0];
+  const domain = first.includes('@') ? ownerDomain(first) : first;
+  return { own, domain, company: PUBLIC_MAIL.has(domain) ? null : '@' + domain };
+}
+export function movedRole(key, moved = {}) {
+  const { own, company } = moveKeys(key);
+  return moved[own] ?? (company && moved[company]) ?? key.slice(0, key.indexOf('|'));
+}
+
 function senderKey(mail, name) {
   // Two friends can share a name, so a person is known by the whole address.
   return `${mail.role}|${mail.role === 'friend' ? mail.from.email.toLowerCase() : ownerDomain(mail.from.email)}|${name.toLowerCase()}`;

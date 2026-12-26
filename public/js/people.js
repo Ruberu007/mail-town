@@ -3,7 +3,7 @@ import { THREE, box, cyl, ball, cone, pill, ring, dome, group, put, hash, bake }
 const SKIN = ['#e2b48c', '#c68a5e', '#a86b45', '#8d5638', '#edc9a6'];
 const HAIR = ['#3b2620', '#6b3f22', '#a8652c', '#2a1d1a', '#c79a4b'];
 const CLOTH = ['#a8292b', '#2b4a8b', '#3f6b4a', '#c98a2b', '#6d3a63', '#1f6a70', '#b5583a'];
-const GOLD = '#dcae3e', LINEN = '#fbf4e2', INK = '#231a18';
+const GOLD = '#dcae3e', LINEN = '#fbf4e2', INK = '#231a18', PALEWOOD = '#c79a63';
 const pick = (list, n) => list[(n >>> 0) % list.length];
 
 /** A figure with arms and legs on pivots. */
@@ -133,6 +133,51 @@ const CAST = {
     u.body.add(robe(k, '#17151b', .64), ...puffs(k), put(cone(.62, .55, '#35313d', [0, 1.35, 0])));
     u.head.add(ball(.38, '#3a3440'), put(cone(.17, .8, '#e6d7b4'), { at: [0, -.1, .66], rot: [1.75, 0, 0] }), put(ball(.24, '#e6d7b4', [0, .02, .2]), { scale: [1.2, 1.1, .9] }), ...[-.15, .15].map(x => put(group(cyl(.1, .1, .05, GOLD), cyl(.07, .07, .06, '#7d1c20')), { at: [x, .08, .4], rot: [Math.PI / 2, 0, 0] })), cyl(.66, .66, .05, '#17151b', [0, .3, 0]), cyl(.3, .36, .36, '#17151b', [0, .48, 0]));
     hold(u.armR, put(group(cyl(.035, .035, 1.7, '#6b4326', [0, 0, 0], 8), put(ball(.08, GOLD), { at: [0, .88, 0] })), { at: [0, -.45, .05], rot: [1.1, 0, 0] }), -1.1);
+    return p;
+  },
+  // Philosopher after Raphael's School of Athens
+  learning(n) {
+    const c = pick(['#b5583a', '#2b4a8b', '#6d3a63', '#3f6b4a'], n), hair = pick(['#d8d2c4', '#6b3f22', '#8f8a80'], n >>> 5), p = person({ skin: pick(SKIN, n >>> 2), top: LINEN }), u = p.userData;
+    u.body.add(robe(LINEN, c, .58), ...puffs(LINEN), put(cyl(.4, .5, .3, c, [0, 1.02, 0]), { rot: [0, 0, .5], scale: [1, 1, .82] }), put(ball(.24, c, [.36, 1.34, 0]), { scale: [1.1, .9, 1.2] }), put(box(.34, .9, .12, c), { at: [-.34, .6, .3], rot: [-.2, 0, .1] }));
+    u.head.add(put(ball(.33, hair, [0, .02, -.12]), { scale: [1.15, 1.1, .9] }), beard(hair, .46), ...[-2, -1, 0, 1, 2].map(i => put(ball(.09, '#6f9a55', [Math.sin(i * .6) * .38, .2, Math.cos(i * .6) * .28]), { scale: [.7, 1.5, .6] })));
+    hold(u.armR, put(group(cyl(.09, .09, .62, '#f3e2bd'), cyl(.12, .12, .06, c, [0, .32, 0]), cyl(.12, .12, .06, c, [0, -.32, 0])), { at: [0, -.52, .08], rot: [0, 0, .4] }), -1.5);
+    hold(u.armL, group(), -2.7);
+    return p;
+  },
+  // Inventor after Leonardo's self-portrait
+  tech(n) {
+    const c = pick(['#b06a72', '#7d3a3f', '#5d6f8f'], n), p = person({ skin: '#e2b48c', top: c }), u = p.userData, white = '#ece4d2';
+    u.body.add(robe(c, '#5e3a2a', .58), ...puffs(c), belt('#5e3a2a'), box(.2, .26, .12, '#8a5a34', [.3, .76, .3]));
+    u.head.add(put(pill(.3, .4, white), { at: [0, -.26, -.16], scale: [1.2, 1, .6] }), put(cone(.27, .95, white, [0, -.46, .3]), { rot: [Math.PI - .22, 0, 0], scale: [1, 1, .6] }), ...[-.31, .31].map(x => put(ball(.17, white, [x, -.16, .02]), { scale: [.75, 1.8, 1] })), put(ball(.09, white, [0, -.11, .35]), { scale: [2, .6, .6] }), put(ball(.42, '#5e3a2a', [0, .26, -.05]), { scale: [1.05, .5, 1.05] }), box(.12, .04, .05, white, [-.13, .14, .35]), box(.12, .04, .05, white, [.13, .14, .35]));
+    const gear = group(cyl(.26, .26, .08, GOLD, [0, 0, 0], 16), cyl(.09, .09, .1, '#6b4326'), ...Array.from({ length: 8 }, (_, i) => put(box(.11, .08, .13, GOLD), { at: [Math.sin(i * Math.PI / 4) * .29, 0, Math.cos(i * Math.PI / 4) * .29], rot: [0, i * Math.PI / 4, 0] })));
+    hold(u.armR, put(gear, { at: [0, -.6, .12], rot: [.1, 0, 0] }), -1.5);
+    return p;
+  },
+  // Toll clerk with a ledger and quill
+  bills(n) {
+    const c = '#4a5d52', p = person({ skin: pick(SKIN, n), top: c }), u = p.userData;
+    u.body.add(robe(c, GOLD, .57, '#2f3b35'), ...puffs(c), ruff());
+    u.head.add(...bob(pick(HAIR, n >>> 3)), cyl(.36, .38, .16, '#2f3b35', [0, .26, -.02]), cyl(.46, .4, .12, '#2f3b35', [0, .39, -.02]));
+    u.body.add(put(group(box(.6, .06, .8, LINEN), ...[.24, .12, 0, -.12].map(z => box(.42, .07, .03, '#8b7f69', [0, .004, z])), ball(.07, '#a8292b', [.15, .04, .3])), { at: [-.05, 1.05, .56], rot: [.75, 0, 0] }));
+    hold(u.armL, group(), -1.1); hold(u.armR, put(group(put(ball(.09, LINEN, [0, .25, 0]), { scale: [.5, 3.2, .3] }), cyl(.02, .01, .3, INK, [0, -.12, 0], 5)), { at: [0, -.5, .1], rot: [1.2, 0, -.3] }), -1.3);
+    return p;
+  },
+  // Navigator with a globe
+  travel(n) {
+    const c = '#1f4a6a', p = person({ skin: pick(SKIN, n), top: c, legs: '#7a5636' }), u = p.userData;
+    u.body.add(put(cyl(.33, .52, .5, c, [0, .66, 0]), { scale: [1, 1, .9] }), ...puffs(GOLD), belt(GOLD), box(.12, .7, .05, LINEN, [0, 1.08, .27]), put(cyl(.42, .66, 1, '#8a2f2f', [0, .92, -.14]), { scale: [1, 1, .6] }));
+    u.head.add(...bob(pick(HAIR, n >>> 3)), beard(pick(HAIR, n >>> 3), .24), put(ball(.46, '#8a2f2f', [0, .3, -.02]), { scale: [1.25, .42, .85] }), feather(LINEN, [.3, .28, 0]));
+    u.body.add(put(group(ball(.28, '#5f9fb0'), put(ball(.2, '#9bb060', [.1, .08, .12]), { scale: [1, .8, .8] }), put(ball(.16, '#9bb060', [-.14, -.08, .12]), { scale: [1, 1.2, .8] }), put(ring(.33, .03, GOLD), { rot: [0, 0, .4] }), cyl(.05, .12, .16, '#6b4326', [0, -.34, 0])), { at: [0, 1.12, .58] }));
+    hold(u.armL, group(), -1.1); hold(u.armR, group(), -1.1);
+    return p;
+  },
+  // Apothecary with a potion
+  health(n) {
+    const c = '#5f8f6a', p = person({ skin: pick(SKIN, n), top: c }), u = p.userData;
+    u.body.add(robe(c, LINEN, .57), ...puffs(c), put(box(.52, .95, .06, LINEN), { at: [0, .68, .42], rot: [-.2, 0, 0] }), belt('#6b4326'));
+    u.head.add(...longHair(pick(HAIR, n >>> 3)), put(ball(.43, LINEN, [0, .2, -.06]), { scale: [1, .7, 1] }), cyl(.37, .39, .12, c, [0, .16, -.02]));
+    hold(u.armR, put(group(ball(.2, '#c8436a'), cyl(.07, .07, .22, '#e8d9e0', [0, .24, 0]), cyl(.1, .1, .05, '#8a5a34', [0, .37, 0])), { at: [0, -.6, .1], rot: [1.4, 0, 0] }), -1.5);
+    hold(u.armL, put(group(cyl(.2, .13, .26, PALEWOOD), cyl(.04, .05, .34, LINEN, [.05, .2, 0], 8)), { at: [0, -.56, .1], rot: [1.2, 0, 0] }), -1.2);
     return p;
   },
   // Portrait sitters: a different face, hair and dress for each friend

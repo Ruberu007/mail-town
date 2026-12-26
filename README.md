@@ -52,9 +52,17 @@ start clearing while it runs.
 Mail Town asks for read-only access first. The first time you archive, it asks for permission to
 make changes. In Testing mode Google ends the sign-in after 7 days, so you reconnect weekly.
 
-## Tell it who you work for
+## Make the town yours
 
-Copy `config.example.json` to `data/config.json`, put in your work domain, and restart.
+- **Buildings appear by themselves** the first time a kind of mail arrives. There are 16 kinds, so your town
+  will not look like anyone else's.
+- Press **Buildings** to remove one or bring it back. Removing hides that kind of mail in Mail Town only.
+  Nothing changes in Gmail, and urgent letters still come to the piazza.
+- **Wrong building?** on a letter moves that sender for good. Moving someone to the Guild Hall tells Mail Town
+  where you work, so everyone at that company moves too.
+
+These choices are kept in your browser. If you prefer a file, `config.example.json` shows how to list work
+domains in `data/config.json`.
 
 ## Safety
 

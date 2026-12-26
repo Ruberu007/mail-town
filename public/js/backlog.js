@@ -1,5 +1,6 @@
 import { $, el, fill, plural, button, when, toast, ask, closeButton, frame } from './ui.js';
 import { PLACES } from './places.js';
+import { movedRole } from '../../shared/visitors.js';
 
 const AGE_NAMES = { 7: 'Older than a week', 30: 'Older than a month', 180: 'Older than 6 months', 365: 'Older than a year' };
 const SHORT = { 7: '1 week', 30: '1 month', 180: '6 months', 365: '1 year' };
@@ -9,10 +10,14 @@ const EMPTY = { phase: 'idle', total: 0, sorted: 0, left: 0, crowds: [], canUndo
 
 /** Backlog mode: crowds by sender, cleared many letters at a time. */
 export class BacklogView {
-  constructor({ request, trouble, may, stage, account, isDemo, stopVisiting }) {
-    Object.assign(this, { request, trouble, may, stage, account, isDemo, stopVisiting, data: EMPTY, selected: null, place: null, crowd: null, days: 7, limit: PAGE, active: false, busy: false });
+  constructor({ request, trouble, may, stage, account, isDemo, stopVisiting, town, wrong }) {
+    Object.assign(this, { request, trouble, may, stage, account, isDemo, stopVisiting, town, wrong, data: EMPTY, selected: null, place: null, crowd: null, days: 7, limit: PAGE, active: false, busy: false });
   }
-  get visible() { return this.place ? this.data.crowds.filter(c => c.role === this.place) : this.data.crowds; }
+  get crowds() { return this.data.crowds.filter(c => !this.town().hidden.has(c.role)); }
+  get visible() { return this.place ? this.crowds.filter(c => c.role === this.place) : this.crowds; }
+  /** Applies the reader's own choices to what the server sorted. */
+  own(data) { for (const c of data.crowds) c.role = movedRole(c.key, this.town().moved); const t = this.town(); if (t.arrive(data.crowds.map(c => c.role)).length) t.save(); t.fresh = []; return data; }
+  refresh() { this.selected = this.crowd = this.place = null; this.lookedAt = undefined; this.own(this.data); }
   get sorting() { return this.data.phase === 'counting' || this.data.phase === 'sorting'; }
 
   async enter() {
@@ -35,7 +40,7 @@ export class BacklogView {
   }
   take(data) {
     const was = this.data.phase;
-    this.data = data;
+    this.data = this.own(data);
     if (data.phase === 'stopped' && was !== 'stopped') { this.data = data; this.trouble(Object.assign(new Error(data.error), { code: data.code })); }
     if (this.active) this.draw({ polled: true });
   }
@@ -46,12 +51,12 @@ export class BacklogView {
     try {
       const crowd = await this.request('/api/backlog/crowd?key=' + encodeURIComponent(key));
       if (this.selected !== key) return;
-      this.crowd = crowd;
+      crowd.role = movedRole(crowd.key, this.town().moved); this.crowd = crowd;
       // For people and official mail, start with only the oldest letters.
       const wanted = CAREFUL.has(crowd.role) ? [365, 180, 30, 7] : [7];
       this.days = wanted.find(d => crowd.ages.find(a => a.days === d).count) ?? 7;
       const d = await this.request('/api/backlog'); // checking may have moved strays out
-      if (!this.busy) this.data = d;
+      if (!this.busy) this.data = this.own(d);
       this.draw();
     } catch (e) { if (this.selected === key) { this.selected = null; this.draw(); this.trouble(e); } }
   }
@@ -70,21 +75,21 @@ export class BacklogView {
       const at = this.visible.findIndex(v => v.key === c.key);
       const got = await this.request('/api/backlog/archive', { key: c.key, days });
       toast(`${plural(got.count, 'letter')} from ${got.name} archived`);
-      this.data = got.backlog;
+      this.data = this.own(got.backlog);
       const next = this.visible.some(v => v.key === c.key) ? this.visible[at + 1] : this.visible[at];
       if (next) this.choose(next.key, true); else this.close();
     }));
   }
   undo() {
     if (!this.data.canUndo || this.busy) return;
-    return this.run(async () => { const got = await this.request('/api/backlog/undo', {}); toast(`${plural(got.count, 'letter')} from ${got.name} are back`); this.data = got.backlog; this.crowd = null; if (this.selected) this.choose(this.selected); });
+    return this.run(async () => { const got = await this.request('/api/backlog/undo', {}); toast(`${plural(got.count, 'letter')} from ${got.name} are back`); this.data = this.own(got.backlog); this.crowd = null; if (this.selected) this.choose(this.selected); });
   }
   async run(job) {
     this.busy = true; this.draw();
     try { await job(); }
     catch (e) {
       this.trouble(e);
-      try { this.data = await this.request('/api/backlog'); } catch { /* already told */ }
+      try { this.data = this.own(await this.request('/api/backlog')); } catch { /* already told */ }
       if (this.data.crowds.some(c => c.key === this.selected)) this.choose(this.selected); else this.selected = this.crowd = null;
     }
     this.busy = false; this.draw(); this.poll();
@@ -102,7 +107,7 @@ export class BacklogView {
   /** Size from the most letters ever seen for a place, the pile from what is left there. */
   facts() {
     const out = {}; this.most ??= {};
-    for (const c of this.data.crowds) (out[c.role] ??= { waiting: 0 }).waiting += c.count;
+    for (const c of this.crowds) (out[c.role] ??= { waiting: 0 }).waiting += c.count;
     for (const role of Object.keys(PLACES)) {
       const f = out[role] ??= { waiting: 0 }, most = this.most[role] = Math.max(this.most[role] ?? 0, f.waiting);
       Object.assign(f, { level: most > 500 ? 3 : most > 60 ? 2 : 1, pile: f.waiting ? Math.min(1, .08 + Math.sqrt(f.waiting / 1500)) : 0, state: most && !f.waiting && !this.sorting ? 'clear' : null });
@@ -112,8 +117,8 @@ export class BacklogView {
 
   draw({ polled = false } = {}) {
     if (!this.active) return;
-    const d = this.data, all = this.visible, list = $('list');
-    $('waiting').textContent = d.phase === 'counting' ? `Counting old letters… ${d.total.toLocaleString()}` : d.phase === 'idle' ? 'Looking for old letters…' : d.left ? `${plural(d.left, 'old letter')}${this.sorting ? '' : ` from ${plural(d.crowds.length, 'sender')}`}` : 'No backlog left. The town is clear.';
+    const d = this.data, all = this.visible, list = $('list'), unsorted = d.total - d.sorted, left = this.crowds.reduce((n, c) => n + c.count, 0) + (this.sorting || d.phase === 'stopped' ? unsorted : 0);
+    $('waiting').textContent = d.phase === 'counting' ? `Counting old letters… ${d.total.toLocaleString()}` : d.phase === 'idle' ? 'Looking for old letters…' : left ? `${plural(left, 'old letter')}${this.sorting ? '' : ` from ${plural(this.crowds.length, 'sender')}`}` : 'No backlog left. The town is clear.';
     $('growth').textContent = d.phase === 'sorting' ? `Sorted ${d.sorted.toLocaleString()} of ${d.total.toLocaleString()}` : d.phase === 'stopped' ? 'Sorting stopped before the end' : d.phase === 'done' ? 'Starred mail and the last 7 days are left out' : '';
     $('bar').max = d.total || 1; $('bar').value = d.phase === 'counting' ? 0 : d.sorted;
     $('bar').hidden = d.phase === 'done' || d.phase === 'idle';
@@ -131,6 +136,7 @@ export class BacklogView {
     const stage = this.stage();
     if (stage) {
       stage.select(this.selected);
+      stage.build(this.town().built);
       stage.select(this.selected && 'old|' + this.selected);
       stage.sync(all.map(c => this.visitorOf(c)), { crowds: true });
       stage.setPlaces(this.facts());
@@ -153,6 +159,6 @@ export class BacklogView {
       el('ul', { className: 'samples' }, ...c.samples.map(s => el('li', {}, el('span', { textContent: s.subject }), el('time', { textContent: when(s.date) })))),
       choices.length > 1 && el('div', { className: 'ages', role: 'group', ariaLabel: 'Older than' }, el('span', { textContent: 'Older than' }), ...choices.map(a => { const b = el('button', { onclick: () => { this.days = a.days; this.card(); } }, SHORT[a.days], el('b', { textContent: a.count.toLocaleString() })); b.setAttribute('aria-pressed', String(a.count === count)); return b; })),
       el('div', { className: 'row' }, el('button', { className: 'main', disabled: this.busy, onclick: () => this.archive() }, this.busy ? 'Archiving…' : `Archive ${plural(count, 'letter')}`, el('kbd', { textContent: 'A' })),
-        button('Leave them', 'N', () => this.step(1)), button('See in Gmail', 'O', () => this.open()), c.unsubscribe && button('Stop visiting', null, () => this.stopVisiting(c.name, c.unsubscribe))));
+        button('Leave them', 'N', () => this.step(1)), button('See in Gmail', 'O', () => this.open()), c.unsubscribe && button('Stop visiting', null, () => this.stopVisiting(c.name, c.unsubscribe)), button('Wrong building?', null, () => this.wrong(c.key, c.name), 'quiet')));
   }
 }

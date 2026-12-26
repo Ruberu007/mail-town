@@ -1,5 +1,5 @@
 import { THREE, box, cyl, ball, cone, pill, dome, ring, group, put, spot, bake, hip } from './kit.js';
-import { PLACES } from './places.js';
+import { PLACES, town as plan } from './places.js';
 import { BUILD, dressing } from './buildings.js';
 
 const STONE = '#ead9b8', PALE = '#f8efdb', CYPRESS = '#3f5a3a', HEDGE = '#56743f', GOLD = '#dcae3e';
@@ -37,45 +37,49 @@ function sky() {
   g.fillStyle = f; g.fillRect(0, 0, 4, 256);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const facing = p => Math.PI / 4 + (p.b > 15 || !p.r ? -p.r * .012 : -Math.sign(p.r) * .38) * -1;
+const facing = p => Math.PI / 4 - (p.front || !p.r ? -p.r * .012 : -Math.sign(p.r) * .38);
 const PILE = 90, BIG = 1.2;
 
 export function buildTown(scene) {
   scene.background = sky();
-  const still = m => { m.castShadow = false; return m; }, on = (o, r, b, y = 0) => { o.position.copy(spot(r, b, y)); scene.add(o); return o; };
-  // Terrace in the water, ringed by the city wall
-  scene.add(still(cyl(33.4, 33.4, .1, '#c6dbcf', [0, -1.75, 0], 96)), still(cyl(32.3, 32.9, 1.7, '#cbb086', [0, -.95, 0], 96)), still(cyl(32.3, 32.3, .16, '#a3ad63', [0, -.08, 0], 96)));
-  const wall = group();
-  for (let i = 0; i < 72; i++) {
-    const a = i / 72 * Math.PI * 2, x = Math.cos(a) * 31.6, z = Math.sin(a) * 31.6, front = Math.abs(a - Math.PI / 4);
-    if (front < .1) continue;
-    wall.add(put(box(2.8, .8, .5, '#dcc39a'), { at: [x, .4, z], rot: [0, Math.PI / 2 - a, 0] }), put(box(1.1, .3, .52, '#dcc39a'), { at: [x, .92, z], rot: [0, Math.PI / 2 - a, 0] }));
-    if (i % 9 === 4) wall.add(cyl(.95, 1.05, 2, STONE, [x, 1, z], 14), cone(1.2, 1.1, '#b9542f', [x, 2.5, z], 14));
-  }
-  scene.add(bake(wall));
-
-  const roads = group();
-  const road = (a, b, w) => { const f = spot(...a), t = spot(...b), d = t.clone().sub(f); roads.add(put(box(w, .06, d.length(), '#dcc094'), { at: f.clone().add(t).multiplyScalar(.5).setY(.02).toArray(), rot: [0, Math.atan2(d.x, d.z), 0] })); };
-  road([0, -31.8], [0, 0], 4);
-  for (const p of Object.values(PLACES)) {
-    if (!p.r) continue;
-    if (p.b > 15) { road([p.r * .3, 4], [p.r, p.b - 5.6], 2.2); roads.add(put(cyl(1, 1, .05, '#e2c9a0', undefined, 40), { at: spot(p.r, p.b - 4.6, .045).toArray(), rot: [0, Math.PI / 4, 0], scale: [5.4, 1, 3.6] })); }
-    else { road([0, p.b * .4], [p.r * .8, p.b - 2.6], 3); roads.add(put(cyl(1, 1, .05, '#e2c9a0', undefined, 40), { at: spot(p.r * .74, p.b - 1.7, .045).toArray(), rot: [0, Math.PI / 4, 0], scale: [6.6, 1, 3.4] })); }
-  }
-  scene.add(still(bake(roads)));
-  roads.traverse(o => { o.castShadow = false; });
+  const still = m => { m.castShadow = false; return m; }, on = (o, r, b, y = 0) => { o.position.copy(spot(r, b, y)); return o; };
   const floor = new THREE.Mesh(new THREE.CircleGeometry(9.4, 72), new THREE.MeshLambertMaterial({ map: pavement() }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = .1; floor.receiveShadow = true; scene.add(floor);
+  scene.add(on(bake(group(cyl(2.1, 2.3, .5, STONE, [0, .25, 0], 8), cyl(1.8, 1.8, .06, '#79aeb0', [0, .5, 0], 8), cyl(.3, .45, 1.3, PALE, [0, 1, 0], 12), cyl(1.05, .4, .35, PALE, [0, 1.75, 0], 20), cyl(.92, .92, .05, '#8fc0c0', [0, 1.92, 0], 20), cyl(.16, .24, .8, PALE, [0, 2.2, 0], 10), cyl(.5, .2, .22, PALE, [0, 2.65, 0], 16), ball(.2, GOLD, [0, 2.95, 0]))), 0, 1.4, .1));
 
-  // Fountain
-  on(bake(group(cyl(2.1, 2.3, .5, STONE, [0, .25, 0], 8), cyl(1.8, 1.8, .06, '#79aeb0', [0, .5, 0], 8), cyl(.3, .45, 1.3, PALE, [0, 1, 0], 12), cyl(1.05, .4, .35, PALE, [0, 1.75, 0], 20), cyl(.92, .92, .05, '#8fc0c0', [0, 1.92, 0], 20), cyl(.16, .24, .8, PALE, [0, 2.2, 0], 10), cyl(.5, .2, .22, PALE, [0, 2.65, 0], 16), ball(.2, GOLD, [0, 2.95, 0]))), 0, 1.4, .1);
-  for (const [make, r, b] of [[() => cypress(5), -26.4, 14], [() => cypress(4.4), -28, 11.6], [() => cypress(5), 26.4, 14], [() => cypress(4.4), 28, 11.6], [pine, 0, 28.6], [() => cypress(4.6), 11.6, 27], [() => cypress(4.6), -12, 27], [pine, -27, -11], [pine, 27.4, -10.6], [() => cypress(3.6), -5, -27.6], [() => cypress(3.6), 5.4, -28.2]]) on(bake(make()), r, b);
+  /** Terrace, city wall, paths and gardens for the buildings that stand now. */
+  function makeLand() {
+    const R = plan.wall, land = group(still(cyl(R + 1.8, R + 1.8, .1, '#c6dbcf', [0, -1.75, 0], 96)), still(cyl(R + .7, R + 1.3, 1.7, '#cbb086', [0, -.95, 0], 96)), still(cyl(R + .7, R + .7, .16, '#a3ad63', [0, -.08, 0], 96)));
+    const walls = group(), n = Math.round(R * 2.28 / 9) * 9;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, x = Math.cos(a) * R, z = Math.sin(a) * R;
+      if (Math.abs(a - Math.PI / 4) < 3.2 / R) continue;
+      walls.add(put(box(2.8, .8, .5, '#dcc39a'), { at: [x, .4, z], rot: [0, Math.PI / 2 - a, 0] }), put(box(1.1, .3, .52, '#dcc39a'), { at: [x, .92, z], rot: [0, Math.PI / 2 - a, 0] }));
+      if (i % 9 === 4) walls.add(cyl(.95, 1.05, 2, STONE, [x, 1, z], 14), cone(1.2, 1.1, '#b9542f', [x, 2.5, z], 14));
+    }
+    const roads = group(), road = (a, b, w) => { const f = spot(...a), t = spot(...b), d = t.clone().sub(f); roads.add(put(box(w, .06, d.length(), '#dcc094'), { at: f.clone().add(t).multiplyScalar(.5).setY(.02).toArray(), rot: [0, Math.atan2(d.x, d.z), 0] })); };
+    const court = (r, b, w, d) => roads.add(put(cyl(1, 1, .05, '#e2c9a0', undefined, 40), { at: spot(r, b, .045).toArray(), rot: [0, Math.PI / 4, 0], scale: [w, 1, d] }));
+    road([0, -R - .2], [0, 0], 4);
+    for (const role of plan.built) {
+      const p = PLACES[role]; if (!p.r && !p.front) continue;
+      if (p.front) { road([p.r * .3, 4], [p.r, p.b - 5.6], 2.2); court(p.r, p.b - 4.6, 5.4, 3.6); }
+      else { road([0, p.b * .4], [p.r - Math.sign(p.r) * 5, p.b - 2.6], 3); court(p.r - Math.sign(p.r) * 6.4, p.b - 1.7, 6.6, 3.4); }
+    }
+    bake(roads); roads.traverse(o => { o.castShadow = false; });
+    const green = group(), k = R / 31.6;
+    for (const [make, r, b] of [[() => cypress(5), -26.4, 14], [() => cypress(4.4), -28, 11.6], [() => cypress(5), 26.4, 14], [() => cypress(4.4), 28, 11.6], [pine, 0, 28.6], [() => cypress(4.6), 11.6, 27], [() => cypress(4.6), -12, 27], [pine, -27, -11.6], [pine, 27.4, -11.4], [() => cypress(3.6), -5, -27.6], [() => cypress(3.6), 5.4, -28.2]]) if (!(k > 1 && !r)) green.add(on(make(), r * k, b * k));
+    // A plot nobody needs yet is a small garden
+    plan.free.forEach(([r, b], i) => green.add(on(i % 2 ? pine() : cypress(4.4), r - 1.8, b + .8), on(i % 2 ? cypress(3.8) : pine(), r + 1.9, b), on(put(parterre(['#d8456a', '#e8b93a', '#8a4b86'][i % 3]), { rot: [0, Math.PI / 4, 0] }), r, b - 3)));
+    land.add(bake(walls), roads, bake(green));
+    return land;
+  }
+  let land = null;
 
-  const ornaments = ORNAMENTS.map(([, make, r, b]) => { const o = on(bake(make()), r, b); o.rotation.y = Math.PI / 4; o.scale.setScalar(.001); o.visible = false; return o; });
+  const ornaments = ORNAMENTS.map(([, make, r, b]) => { const o = on(bake(make()), r, b); o.userData.at = [r, b]; o.rotation.y = Math.PI / 4; o.scale.setScalar(.001); o.visible = false; scene.add(o); return o; });
 
   const places = {}, one = new THREE.Object3D(), clouds = [];
-  for (const [role, p] of Object.entries(PLACES)) {
-    const g = new THREE.Group(); g.userData.role = role; on(g, p.r, p.b); g.rotation.y = facing(p); g.scale.setScalar(BIG);
+  for (const role of Object.keys(PLACES)) {
+    const g = new THREE.Group(); g.userData.role = role; g.visible = false; g.scale.setScalar(BIG);
     const heap = new THREE.InstancedMesh(new THREE.BoxGeometry(.56, .06, .38), new THREE.MeshLambertMaterial(), PILE);
     for (let i = 0; i < PILE; i++) {
       const layer = Math.sqrt(1 - i / PILE), a = i * 2.39996, d = 1.15 * layer * Math.sqrt((i * .618) % 1);
@@ -83,8 +87,7 @@ export function buildTown(scene) {
       heap.setMatrixAt(i, one.matrix); heap.setColorAt(i, new THREE.Color(['#fffaf0', '#f3e2c0', '#fffaf0', '#ecd0b0', '#dfe6e0'][i % 5]));
     }
     heap.castShadow = heap.receiveShadow = true; heap.frustumCulled = false; heap.count = 0;
-    const side = p.b > 15 ? [p.r + 4.6, p.b - 3.6] : p.r ? [p.r - Math.sign(p.r) * 2.6, p.b - 6] : [5.6, p.b + 1.6];
-    on(heap, ...side); places[role] = { group: g, heap, level: 0, state: null };
+scene.add(g, heap); places[role] = { group: g, heap, level: 0, state: null };
   }
   for (const [x, y, z, s] of [[-34, 14, -20, 1.5], [14, 17, -44, 1.3]]) {
     const c = put(group(ball(1.1, '#fff8ea'), ball(.8, '#fff8ea', [1.1, -.2, 0]), ball(.75, '#fff8ea', [-1.1, -.25, 0])), { at: [x, y, z], scale: s });
@@ -95,6 +98,20 @@ export function buildTown(scene) {
   const swap = (p, key, made) => { if (p[key]) { p.group.remove(p[key]); p[key].traverse(o => o.userData.baked && o.geometry.dispose()); } p[key] = made && bake(made); if (made) p.group.add(p[key]); };
   return {
     places, clouds,
+    /** Puts every standing building on its plot and lays the ground to match. */
+    arrange() {
+      if (land) { scene.remove(land); land.traverse(o => o.userData.baked && o.geometry.dispose()); }
+      scene.add(land = makeLand());
+      for (const [role, p] of Object.entries(places)) {
+        const at = PLACES[role], stands = role === 'guard' || plan.built.includes(role);
+        if (stands && !p.group.visible) p.pop = 1;
+        p.group.visible = p.heap.visible = stands;
+        if (!stands) continue;
+        on(p.group, at.r, at.b); p.group.rotation.y = facing(at);
+        on(p.heap, ...(role === 'guard' ? [5.6, at.b + 1.6] : at.front ? [at.r + 4.6, at.b - 3.6] : [at.r - Math.sign(at.r) * 2.6, at.b - 6]));
+      }
+      const k = plan.wall / 31.6; ornaments.forEach(o => { const [r, b] = o.userData.at; on(o, r * k, b * k); });
+    },
     /** facts: per kind of mail { level: 1..3, pile: 0..1, state: 'urgent' | 'clear' | null } */
     setPlaces(facts) {
       for (const [role, p] of Object.entries(places)) {

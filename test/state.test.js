@@ -45,3 +45,24 @@ test('damaged storage does not stop the town', async () => {
   const { api } = make(); const s = new TownState({ api, storage: { getItem: () => '{bad', setItem: () => { throw new Error('full'); } } });
   await s.load(); s.keep(['a']); assert.deepEqual(ids(s), ['b']);
 });
+const typed = (id, role, email, x = {}) => ({ ...m(id), role, from: { name: id, email }, ...x });
+test('buildings appear with the mail, can be removed and brought back, and are remembered', async () => {
+  const mails = () => [typed('a', 'friend', 'a@x.com'), typed('b', 'hawker', 'b@shop.com')];
+  const { s, storage, api } = make({ mail: async () => ({ account: 'me', mails: mails() }) }); await s.load();
+  assert.deepEqual(s.built.sort(), ['friend', 'hawker']);
+  s.remove('hawker'); assert.deepEqual(s.built, ['friend']); assert.equal(s.visitors.length, 1);
+  const again = new TownState({ api, storage }); await again.load(); assert.deepEqual(again.built, ['friend']); assert.deepEqual(again.fresh, []);
+  again.bringBack('hawker'); assert.equal(again.visitors.length, 2);
+});
+test('urgent mail is never hidden with its building', async () => {
+  const { s } = make({ mail: async () => ({ account: 'me', mails: [typed('a', 'banker', 'a@bank.com', { urgent: true }), typed('b', 'banker', 'b@bank.com')] }) }); await s.load();
+  s.remove('banker'); assert.deepEqual(s.visitors.map(v => v.name), ['a']);
+});
+test('moving one sender, and moving a whole company to work', async () => {
+  const { s, storage, api } = make({ mail: async () => ({ account: 'me', mails: [typed('a', 'friend', 'a@firm.co'), typed('b', 'friend', 'b@mail.firm.co'), typed('c', 'friend', 'c@gmail.com'), typed('d', 'friend', 'd@gmail.com')] }) }); await s.load();
+  const by = id => s.mails.find(x => x.id === id);
+  assert.equal(s.move(s.keyOf(by('a')), 'courier'), 'firm.co'); assert.equal(by('b').role, 'courier');
+  assert.equal(s.move(s.keyOf(by('c')), 'courier'), null); assert.equal(by('d').role, 'friend');
+  s.move(s.keyOf(by('b')), 'owl'); assert.equal(by('b').role, 'owl'); assert.equal(by('a').role, 'courier');
+  const again = new TownState({ api, storage }); await again.load(); assert.equal(again.mails.find(x => x.id === 'a').role, 'courier');
+});

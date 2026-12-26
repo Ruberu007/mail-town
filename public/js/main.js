@@ -3,6 +3,7 @@ import { BacklogView } from './backlog.js';
 import { TownState } from './state.js';
 import { Stage } from './stage.js';
 import { PLACES, ORDER } from './places.js';
+import { buildingsDialog, moveDialog } from './settings.js';
 import { LETTERS_PER_ORNAMENT, ornamentName } from './town.js';
 
 let failed = false, demo = false, status = {}, stage = null, state, busy = false;
@@ -30,7 +31,7 @@ function trouble(e) {
 }
 
 let mode = 'daily';
-const backlog = new BacklogView({ request, trouble, stopVisiting, stage: () => stage, account: () => state.account, isDemo: () => demo, may: () => demo || status.canArchive || (askArchiving(), false) });
+const backlog = new BacklogView({ request, trouble, stopVisiting, stage: () => stage, account: () => state.account, isDemo: () => demo, town: () => state, wrong: (key, name) => moveDialog(state, key, name, () => moved()), may: () => demo || status.canArchive || (askArchiving(), false) });
 function setMode(to) {
   if (mode === to) return;
   mode = to; selected = place = null; $('talk').hidden = true;
@@ -54,6 +55,19 @@ function facts() {
   for (const v of state.visitors) { out[v.role].waiting += v.mails.length; out[v.role].urgent ||= v.urgent; }
   for (const f of Object.values(out)) Object.assign(f, { level: f.total > 4 ? 3 : f.total > 1 ? 2 : 1, pile: Math.min(1, f.waiting / 12), state: f.urgent ? 'urgent' : f.total && !f.waiting ? 'clear' : null });
   return out;
+}
+
+/** New kinds of mail get a building. Say so, but not eleven times on the first visit. */
+function announce(first) {
+  const names = state.fresh.map(r => PLACES[r].place); state.fresh = [];
+  if (!names.length) return;
+  if (first) toast(`${plural(state.built.length, 'building')} for the mail you get. Change them under Buildings.`);
+  else toast(`New in town: ${names.join(', ')}`);
+}
+function moved() { selected = place = null; if (mode === 'backlog') backlog.refresh(); draw(); }
+function removeBuilding(role) {
+  state.remove(role); selected = place = null; if (mode === 'backlog') backlog.refresh(); draw();
+  toast(`${PLACES[role].place} removed. Bring it back under Buildings.`);
 }
 
 const visitor = () => state.visitors.find(v => v.key === selected);
@@ -143,7 +157,7 @@ function draw() {
   $('connect').textContent = demo ? (status.connected ? 'Open my mail' : 'Connect Gmail') : status.connected ? 'Disconnect' : 'Connect Gmail';
   $('connect').className = demo || !status.connected ? 'main' : '';
   $('undo').disabled = !state.canUndo;
-  stage?.select(selected); stage?.sync(all); stage?.setPlaces(facts()); stage?.town.setGrowth(state.cleared); look();
+  stage?.build(state.built); stage?.select(selected); stage?.sync(all); stage?.setPlaces(facts()); stage?.town.setGrowth(state.cleared); look();
   if (place) drawPlace(); else drawLetter();
   stage?.setCover($('talk').hidden ? 0 : $('talk').offsetHeight + 20);
 }
@@ -163,6 +177,7 @@ function drawLetter() {
       mail.secret && el('button', { textContent: 'Show code', onclick: () => reveal(mail, body) }),
       button('Archive', 'A', () => archive([mail]), 'main'), button('Keep', 'K', () => keep([mail])), button('Open in Gmail', 'O', () => open(mail)),
       mail.unsubscribe && button('Stop visiting', null, () => stopVisiting(mail.from.name || mail.from.email, mail.unsubscribe)),
+      button('Wrong building?', null, () => moveDialog(state, state.keyOf(mail), v.name, moved), 'quiet'),
       v.mails.length > 1 && button(`Archive all ${v.mails.length}`, null, () => archiveAll(v))));
 }
 function drawPlace() {
@@ -170,7 +185,8 @@ function drawPlace() {
   box.hidden = false;
   fill(box, closeButton(() => { selected = place = null; draw(); }), el('h3', { textContent: p.place }), el('p', { textContent: p.about }), total,
     line.length && el('div', { className: 'row' }, ...line.slice(0, 8).map(v => button(v.name, null, () => choose(v.key, true)))),
-    kept.length ? el('ul', {}, ...kept.map(m => el('li', {}, m.gmailUrl ? el('a', { href: m.gmailUrl, target: '_blank', rel: 'noopener', textContent: m.subject }) : m.subject))) : el('p', { textContent: 'Letters you keep will wait here.' }));
+    kept.length ? el('ul', {}, ...kept.map(m => el('li', {}, m.gmailUrl ? el('a', { href: m.gmailUrl, target: '_blank', rel: 'noopener', textContent: m.subject }) : m.subject))) : el('p', { textContent: 'Letters you keep will wait here.' }),
+    el('div', { className: 'row' }, button('Remove this building', null, () => removeBuilding(place), 'quiet')));
   if (place === 'driver') {
     total.textContent = 'Adding up this month…';
     request('/api/receipts').then(r => {
@@ -186,7 +202,7 @@ async function start(useDemo) {
   state = new TownState({ api, storage: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, persist: !demo, onChange: () => draw() });
   draw();
   try { await state.load(); } catch (e) { busy = false; failed = true; draw(); return trouble(e); }
-  busy = false;
+  busy = false; announce(true);
   stage?.town.setGrowth(state.cleared, true);
   draw();
 }
@@ -196,13 +212,14 @@ catch (e) { console.error(e); toast('This browser cannot draw the town, but the 
 
 $('nearer').onclick = () => stage?.zoom(.75); $('farther').onclick = () => stage?.zoom(1.33);
 $('whole').onclick = () => { if (mode === 'backlog') { backlog.selected = backlog.crowd = null; backlog.draw(); } else { selected = place = null; draw(); } stage?.whole(); };
+$('buildings').onclick = () => buildingsDialog(state, { remove: removeBuilding, back: role => { state.bringBack(role); state.fresh = []; if (mode === 'backlog') backlog.refresh(); draw(); } });
 $('undo').onclick = () => (mode === 'backlog' ? backlog.undo() : undo());
 $('connect').onclick = () => (mode === 'backlog' ? backlog.scan(backlog.data.phase !== 'stopped') : connect());
 $('modes').onclick = e => { if (e.target.dataset.mode && !busy) setMode(e.target.dataset.mode); };
 $('days').onclick = async e => {
   const d = Number(e.target.dataset.days); if (!d || busy) return;
   const old = days; days = d; busy = true; selected = null; draw();
-  try { await state.load(d); failed = false; } catch (err) { days = old; trouble(err); }
+  try { await state.load(d); failed = false; announce(false); } catch (err) { days = old; trouble(err); }
   busy = false; draw();
 };
 addEventListener('keydown', e => {

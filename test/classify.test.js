@@ -45,3 +45,15 @@ test('security codes are secret and masked', () => {
 test('cleanText removes padding and entities', () => {
   assert.equal(cleanText('It&#39;s \u034f \u200c \ufeff here &amp; now'), "It's here & now");
 });
+test('learning, tech, bills, travel and health get their own buildings', () => {
+  assert.equal(role('hello@duolingo.com', '23 minutes this week', ['CATEGORY_UPDATES']), 'learning');
+  assert.equal(role('Coursera@m.learn.coursera.org', 'Save 50% and open up your next career', ['CATEGORY_PROMOTIONS']), 'hawker');
+  assert.equal(role('notifications@email.lmstudio.ai', 'Introducing our iOS app', ['CATEGORY_PROMOTIONS']), 'tech');
+  assert.equal(role('noreply@github.com', 'Sudo email verification code'), 'guard');
+  assert.equal(role('ebill@dialog.lk', 'E-Bill for the month of Dec', ['CATEGORY_UPDATES']), 'bills');
+  assert.equal(role('noreply@airline.example', 'Your boarding pass', ['CATEGORY_UPDATES']), 'travel');
+  assert.equal(role('desk@citydental.example', 'Time for a check-up', ['CATEGORY_PERSONAL']), 'health');
+  assert.equal(role('info@parts.example', 'Your order is now complete', ['CATEGORY_PERSONAL']), 'shopkeeper');
+  assert.equal(role('ravi@parts.example', 'Lunch order?', ['CATEGORY_PERSONAL']), 'friend');
+  assert.equal(role('mum@gmail.com', 'About your phone bill and the flight home', ['CATEGORY_PERSONAL']), 'friend');
+});
