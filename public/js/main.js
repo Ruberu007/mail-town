@@ -4,10 +4,11 @@ import { TownState } from './state.js';
 import { Stage } from './stage.js';
 import { PLACES, ORDER } from './places.js';
 import { buildingsDialog, moveDialog } from './settings.js';
+import { drawAlley, clues, rescueWithCare } from './detective.js';
 import { LETTERS_PER_ORNAMENT, ornamentName } from './town.js';
 
 let failed = false, demo = false, status = {}, stage = null, state, busy = false;
-let selected = null, letterIndex = 0, place = null, days = 1;
+let spamStatus = 'none', selected = null, letterIndex = 0, place = null, days = 1;
 
 async function request(path, body) {
   const url = demo ? path + (path.includes('?') ? '&' : '?') + 'demo=1' : path;
@@ -22,6 +23,9 @@ const api = {
   mail: d => request(`/api/mail?days=${d ?? days}`),
   archive: ids => (demo ? null : request('/api/archive', { ids })),
   restore: ids => (demo ? null : request('/api/restore', { ids })),
+  spam: () => request('/api/spam'),
+  rescue: ids => (demo ? null : request('/api/rescue', { ids })),
+  unrescue: ids => (demo ? null : request('/api/unrescue', { ids })),
 };
 
 function trouble(e) {
@@ -54,7 +58,18 @@ function facts() {
   for (const m of state.mails) out[m.role].total++;
   for (const v of state.visitors) { out[v.role].waiting += v.mails.length; out[v.role].urgent ||= v.urgent; }
   for (const f of Object.values(out)) Object.assign(f, { level: f.total > 4 ? 3 : f.total > 1 ? 2 : 1, pile: Math.min(1, f.waiting / 12), state: f.urgent ? 'urgent' : f.total && !f.waiting ? 'clear' : null });
+  if (out.stranger.total) out.stranger.pile = Math.min(1, state.alley.length / 12);
   return out;
+}
+/** Looks through spam in the background. A failure here never disturbs the daily mail. */
+async function investigate() {
+  if (state.hidden.has('stranger')) { spamStatus = 'none'; return; }
+  const mine = state; spamStatus = 'looking';
+  try { const done = await mine.loadSpam(); if (mine !== state || !done) return; spamStatus = 'done'; }
+  catch (e) { if (mine !== state) return; console.warn(e); spamStatus = 'failed'; }
+  const good = state.alley.filter(m => m.verdict === 'genuine').length; state.fresh = [];
+  if (good) toast(`The detective found ${plural(good, 'letter')} in spam that ${good === 1 ? 'looks' : 'look'} genuine`);
+  draw();
 }
 
 /** New kinds of mail get a building. Say so, but not eleven times on the first visit. */
@@ -68,6 +83,13 @@ function moved() { selected = place = null; if (mode === 'backlog') backlog.refr
 function removeBuilding(role) {
   state.remove(role); selected = place = null; if (mode === 'backlog') backlog.refresh(); draw();
   toast(`${PLACES[role].place} removed. Bring it back under Buildings.`);
+}
+
+function rescue(mail) {
+  if (!demo && !status.canArchive) return askArchiving();
+  const home = PLACES[mail.guise.role].place;
+  toast(`Rescued. It is in your inbox, and in town at: ${home}`);
+  if (visitor()) handle([mail], ids => state.rescue(ids), null).catch(trouble); else state.rescue([mail.id]).catch(trouble);
 }
 
 const visitor = () => state.visitors.find(v => v.key === selected);
@@ -95,7 +117,7 @@ function handle(mails, act, exit) {
   $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   return done;
 }
-const keep = mails => { handle(mails, ids => state.keep(ids), mails[0].role); toast(`Kept at the ${PLACES[mails[0].role].place}`); };
+const keep = mails => { handle(mails, ids => state.keep(ids), mails[0].role); toast(mails[0].role === 'stranger' ? 'Left in spam' : `Kept at the ${PLACES[mails[0].role].place}`); };
 function archive(mails) {
   if (!demo && !status.canArchive) return askArchiving();
   toast(`${plural(mails.length, 'letter')} archived`);
@@ -124,7 +146,7 @@ async function reveal(mail, target) {
 }
 
 // ---- dialogs ----
-const askArchiving = () => ask('Turn on archiving?', ['Mail Town can only read your mail right now. Google will ask you to let it make changes too.', 'Google’s wording is broad, but Mail Town only ever moves letters out of the inbox or back in. It has no delete.'], 'Continue to Google', () => { location.href = '/auth/start?write=1'; });
+const askArchiving = () => ask('Let Mail Town move letters?', ['Mail Town can only read your mail right now. Google will ask you to let it make changes too.', 'Google’s wording is broad, but Mail Town only moves letters: out of the inbox, back in, or out of spam. It has no delete.'], 'Continue to Google', () => { location.href = '/auth/start?write=1'; });
 function connect() {
   if (status.connected && !demo) return ask('Disconnect Gmail?', ['Your sign-in is removed from this computer. Nothing changes in Gmail.'], 'Disconnect', async () => { try { await request('/api/disconnect', {}); location.reload(); } catch (e) { trouble(e); } });
   if (status.connected) return start(false);
@@ -166,21 +188,22 @@ function drawLetter() {
   box.hidden = !v;
   if (!v) return;
   letterIndex = Math.min(letterIndex, v.mails.length - 1);
-  const mail = v.mails[letterIndex], cast = PLACES[v.role], body = el('p', { textContent: mail.snippet || 'No preview for this letter.' });
+  const mail = v.mails[letterIndex], cast = PLACES[v.role], who = PLACES[v.guise ?? v.role].who, body = el('p', { textContent: mail.snippet || 'No preview for this letter.' });
   const move = by => { letterIndex = (letterIndex + by + v.mails.length) % v.mails.length; draw(); };
   fill(box, closeButton(() => { selected = place = null; draw(); }), frame(stage, v),
-    el('div', { className: 'who' }, el('span', {}, el('b', { textContent: v.name }), ` ${cast.who}`), el('span', { textContent: when(mail.date) })),
+    el('div', { className: 'who' }, el('span', {}, el('b', { textContent: v.name }), ` ${who}`), el('span', { textContent: when(mail.date) })),
     el('p', { className: 'hello', textContent: mail.urgent ? 'This one cannot wait.' : cast.hello }),
-    el('h3', { textContent: mail.subject }), body,
+    el('h3', { textContent: mail.subject }), body, v.role === 'stranger' && clues(mail.clues),
     v.mails.length > 1 && el('div', { className: 'steps' }, el('button', { textContent: 'Previous', onclick: () => move(-1) }), el('span', { textContent: `Letter ${letterIndex + 1} of ${v.mails.length}` }), el('button', { textContent: 'Next', onclick: () => move(1) })),
     el('div', { className: 'row' },
-      mail.secret && el('button', { textContent: 'Show code', onclick: () => reveal(mail, body) }),
-      button('Archive', 'A', () => archive([mail]), 'main'), button('Keep', 'K', () => keep([mail])), button('Open in Gmail', 'O', () => open(mail)),
+      v.role === 'stranger' && button('Rescue', 'R', () => rescue(mail), 'main'), mail.secret && el('button', { textContent: 'Show code', onclick: () => reveal(mail, body) }),
+      v.role !== 'stranger' && button('Archive', 'A', () => archive([mail]), 'main'), button(v.role === 'stranger' ? 'Leave in spam' : 'Keep', 'K', () => keep([mail])), button('Open in Gmail', 'O', () => open(mail)),
       mail.unsubscribe && button('Stop visiting', null, () => stopVisiting(mail.from.name || mail.from.email, mail.unsubscribe)),
-      button('Wrong building?', null, () => moveDialog(state, state.keyOf(mail), v.name, moved), 'quiet'),
-      v.mails.length > 1 && button(`Archive all ${v.mails.length}`, null, () => archiveAll(v))));
+      v.role !== 'stranger' && button('Wrong building?', null, () => moveDialog(state, state.keyOf(mail), v.name, moved), 'quiet'),
+      v.role !== 'stranger' && v.mails.length > 1 && button(`Archive all ${v.mails.length}`, null, () => archiveAll(v))));
 }
 function drawPlace() {
+  if (place === 'stranger') { $('talk').hidden = false; return drawAlley($('talk'), { stage, letters: state.alley, status: spamStatus, close: () => { place = null; draw(); }, rescue, leave: m => { state.keep([m.id]); toast('Left in spam'); }, open, remove: () => removeBuilding('stranger') }); }
   const p = PLACES[place], kept = state.keptMails(place), box = $('talk'), total = el('div'), line = ordered().filter(v => v.role === place);
   box.hidden = false;
   fill(box, closeButton(() => { selected = place = null; draw(); }), el('h3', { textContent: p.place }), el('p', { textContent: p.about }), total,
@@ -202,7 +225,7 @@ async function start(useDemo) {
   state = new TownState({ api, storage: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, persist: !demo, onChange: () => draw() });
   draw();
   try { await state.load(); } catch (e) { busy = false; failed = true; draw(); return trouble(e); }
-  busy = false; announce(true);
+  busy = false; announce(true); investigate();
   stage?.town.setGrowth(state.cleared, true);
   draw();
 }
@@ -212,20 +235,20 @@ catch (e) { console.error(e); toast('This browser cannot draw the town, but the 
 
 $('nearer').onclick = () => stage?.zoom(.75); $('farther').onclick = () => stage?.zoom(1.33);
 $('whole').onclick = () => { if (mode === 'backlog') { backlog.selected = backlog.crowd = null; backlog.draw(); } else { selected = place = null; draw(); } stage?.whole(); };
-$('buildings').onclick = () => buildingsDialog(state, { work: job => { state.work(job); state.fresh = []; moved(); }, remove: removeBuilding, back: role => { state.bringBack(role); state.fresh = []; if (mode === 'backlog') backlog.refresh(); draw(); } });
+$('buildings').onclick = () => buildingsDialog(state, { work: job => { state.work(job); state.fresh = []; moved(); }, remove: removeBuilding, back: role => { state.bringBack(role); state.fresh = []; if (role === 'stranger') investigate(); if (mode === 'backlog') backlog.refresh(); draw(); } });
 $('undo').onclick = () => (mode === 'backlog' ? backlog.undo() : undo());
 $('connect').onclick = () => (mode === 'backlog' ? backlog.scan(backlog.data.phase !== 'stopped') : connect());
 $('modes').onclick = e => { if (e.target.dataset.mode && !busy) setMode(e.target.dataset.mode); };
 $('days').onclick = async e => {
   const d = Number(e.target.dataset.days); if (!d || busy) return;
   const old = days; days = d; busy = true; selected = null; draw();
-  try { await state.load(d); failed = false; announce(false); } catch (err) { days = old; trouble(err); }
+  try { await state.load(d); failed = false; announce(false); investigate(); } catch (err) { days = old; trouble(err); }
   busy = false; draw();
 };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || busy || $('dialog').open) return;
   const v = visitor(), mail = v?.mails[letterIndex], key = e.key.toLowerCase();
-  const act = mode === 'backlog' ? backlog.key(key) : { z: undo, n: () => step(1), p: () => step(-1), arrowdown: () => step(1), arrowup: () => step(-1), escape: () => { selected = place = null; draw(); }, ...(mail && { a: () => archive([mail]), k: () => keep([mail]), o: () => open(mail) }) }[key];
+  const act = mode === 'backlog' ? backlog.key(key) : { z: undo, n: () => step(1), p: () => step(-1), arrowdown: () => step(1), arrowup: () => step(-1), escape: () => { selected = place = null; draw(); }, ...(mail && { ...(v.role === 'stranger' ? { r: () => rescue(mail) } : { a: () => archive([mail]) }), k: () => keep([mail]), o: () => open(mail) }) }[key];
   if (act) { e.preventDefault(); act(); }
 });
 

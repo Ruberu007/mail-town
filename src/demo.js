@@ -1,5 +1,5 @@
 import { classify, cleanText } from '../shared/classify.js';
-import { hideSecrets } from './gmail.js';
+import { hideSecrets, toSuspect } from './gmail.js';
 
 // Everything here is invented. No real mail belongs in this file.
 const WORK = { workDomains: ['brightloom.example'] };
@@ -26,7 +26,16 @@ const LETTERS = [
   [200, 'Pinboard Ideas', 'hello@picks.pinboard.example', 'This is gold', 'More things to save and never look at.', P],
   [350, 'Pinboard Ideas', 'hello@ideas.pinboard.example', 'Brilliant eye', 'Lamps. So many lamps.', P],
   [180, 'SkillHill', 'offers@skillhill.example', 'Save 50% on your next career', 'Ends tonight. Probably again tomorrow.', P],
-  [260, 'Prize Desk', 'winner@prize-desk.example', 'You are the lucky visitor!!!', 'Send your details to claim a free yacht.', ['SPAM']],
+];
+
+// What landed in spam: name, address, subject, preview, what the detective can find out.
+const SPAM = [
+  [900, 'Asha Fernando', 'asha@friends.example', 'Your camera is still at my place', 'Come by on Sunday, I also baked too much.', { check: 'verified', wrote: true, received: 3 }, H],
+  [2600, 'Slow Travel Letters', 'slowtravel@substack.com', 'A very small train', 'This one got lost on the way to you.', { check: 'verified', received: 3 }, U],
+  [3100, 'Paper & Ink Studio', 'hello@paperandink.example', 'Your question about notebooks', 'Thanks for visiting our stall. Here is the price list.', { check: 'verified' }, U],
+  [260, 'Prize Desk', 'winner@prize-desk.example', 'You have won a free yacht!!!', 'Send your details to claim your prize.', { check: 'unknown', replyTo: 'yacht@another.example' }, P],
+  [1500, 'PayPal Support', 'help@secure-pay-login.example', 'Your account will be suspended', 'Verify your account in 24 hours.', { check: 'verified' }, U],
+  [4000, 'Harbour Bank', 'alert@harbour-secure.example', 'Unusual sign-in', 'Log in here to keep your money safe.', { check: 'forged' }, U],
 ];
 
 const raw = () => LETTERS.map(([minutes, name, email, subject, snippet, labels], i) => {
@@ -38,6 +47,7 @@ const raw = () => LETTERS.map(([minutes, name, email, subject, snippet, labels],
   return Object.assign(mail, classify(mail, WORK));
 });
 
+export const demoSpam = () => ({ more: false, letters: SPAM.map(([minutes, name, email, subject, snippet, facts, labels], i) => toSuspect({ id: 'spam' + i, threadId: 'spam' + i, from: { name, email }, subject, snippet, date: Date.now() - minutes * 60_000, labels: ['SPAM', ...labels], gmailUrl: null, demo: true }, facts, WORK)) });
 export const demoMails = () => raw().map(hideSecrets);
 export const demoReceipts = () => raw().filter(m => m.role === 'driver');
 export const demoReveal = id => { const m = raw().find(x => x.id === id && x.secret); return m && `${m.subject}\n${m.snippet}`; };

@@ -74,3 +74,22 @@ test('a profession changes only what means something else, and own moves win', a
   s.move(s.keyOf(s.mails[3]), 'driver'); assert.equal(roles()[3], 'driver');
   s.work(''); assert.deepEqual(roles(), ['travel', 'travel', 'guard', 'driver']);
 });
+const spam = (id, verdict, name = 'a', email = 'a@firm.co') => ({ ...typed(id, 'stranger', email), from: { name, email }, labels: ['SPAM'], verdict, clues: [], guise: { role: 'owl', urgent: true, secret: false } });
+test('only vouched letters join the queue; rescue moves them home and undo returns them', async () => {
+  const calls = [];
+  const { s } = make({ mail: async () => ({ account: 'me', mails: [typed('m', 'friend', 'm@x.com')] }), spam: async () => ({ letters: [spam('g', 'genuine'), spam('u', 'unsure', 'b'), spam('x', 'scam', 'c')] }), rescue: async i => { calls.push(['rescue', i]); }, unrescue: async i => { calls.push(['back', i]); } });
+  await s.load(); await s.loadSpam();
+  assert.deepEqual(s.visitors.map(v => v.mails[0].id).sort(), ['g', 'm']); assert.equal(s.alley.length, 3);
+  await s.rescue(['g']); assert.equal(s.mails.find(m => m.id === 'g').role, 'owl'); assert.equal(s.visitors[0].urgent, true); assert.equal(s.alley.length, 2);
+  await s.undo(); assert.equal(s.mails.find(m => m.id === 'g').role, 'stranger'); assert.equal(s.alley.length, 3);
+  assert.deepEqual(calls, [['rescue', ['g']], ['back', ['g']]]);
+});
+test('a failed rescue leaves the letter in the alley', async () => {
+  const { s } = make({ spam: async () => ({ letters: [spam('g', 'genuine')] }), rescue: async () => { throw new Error('offline'); } });
+  await s.load(); await s.loadSpam(); await assert.rejects(s.rescue(['g'])); assert.equal(s.alley.length, 1); assert.equal(s.canUndo, false);
+});
+test('moving a sender never lets spam that borrows their name out of the alley', async () => {
+  const { s } = make({ mail: async () => ({ account: 'me', mails: [typed('m', 'friend', 'm@firm.co')] }), spam: async () => ({ letters: [spam('x', 'scam')] }) });
+  await s.load(); await s.loadSpam(); s.move(s.keyOf(s.mails[0]), 'courier');
+  assert.equal(s.mails.find(m => m.id === 'x').role, 'stranger'); assert.equal(s.visitors.length, 1);
+});

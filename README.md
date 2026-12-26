@@ -41,6 +41,13 @@ start clearing while it runs.
 - **A flower garland** means everything there is done.
 - Click a building or a visitor to fly there. Scroll or pinch to zoom, drag to move, **Whole town** to go back.
 
+## The spam detective
+
+He keeps watch at the **Dark alley** and checks spam from the last 30 days: is the address verified, have you written
+to them, is somebody pretending to be somebody else? Letters that look genuine join your daily queue. Click the alley for
+his full report. **Rescue** moves a letter to your inbox, and **Undo** puts it back. He can be wrong, so look before you trust.
+Mail Town never opens links in spam and never unsubscribes from it.
+
 ## Connect your Gmail (once, about ten minutes)
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and turn on the **Gmail API**.
@@ -69,14 +76,15 @@ domains in `data/config.json`.
 
 ## Safety
 
-- Nothing in the code can delete mail. Archive only removes the Inbox label, and undo puts it back.
+- Nothing in the code can delete mail. Archive only removes the Inbox label, rescue only moves
+  a letter out of spam, and undo reverses both.
 - Codes are hidden until you ask for them.
 - Your sign-in is stored in `data/`, which git ignores. Do not share that folder.
 - "Stop visiting" opens the sender's own unsubscribe page. It does nothing by itself.
 
 ## Not here yet
 
-More than one Gmail account, and the spam detective.
+More than one Gmail account.
 
 ## Tests
 

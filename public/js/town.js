@@ -108,7 +108,8 @@ scene.add(g, heap); places[role] = { group: g, heap, level: 0, state: null };
         p.group.visible = p.heap.visible = stands;
         if (!stands) continue;
         on(p.group, at.r, at.b); p.group.rotation.y = facing(at);
-        on(p.heap, ...(role === 'guard' ? [5.6, at.b + 1.6] : at.front ? [at.r + 4.6, at.b - 3.6] : [at.r - Math.sign(at.r) * 2.6, at.b - 6]));
+        const pile = (role === 'guard' ? [5.6, at.b + 1.6] : at.front ? [at.r + 4.6, at.b - 3.6] : [at.r - Math.sign(at.r) * 2.6, at.b - 6]), far = Math.hypot(...pile), most = plan.wall - 3.4;
+        on(p.heap, ...pile.map(x => x * Math.min(1, most / far))); // inside the city wall
       }
       const k = plan.wall / 31.6; ornaments.forEach(o => { const [r, b] = o.userData.at; on(o, r * k, b * k); });
     },

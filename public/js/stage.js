@@ -84,6 +84,11 @@ export class Stage {
     if (now === this.standing) return;
     this.standing = now; arrange(roles); this.town.arrange(); this.version++;
     if (this.size && this.isWhole) this.whole();
+    // The detective keeps watch at the alley
+    if (plan.built.includes('stranger')) {
+      const p = PLACES.stranger; this.watch ??= makeCharacter({ key: null, role: 'detective', name: 'Detective', latest: 0 });
+      this.watch.position.copy(spot(...(p.front ? [p.r + 4.4, p.b - 4.4] : [p.r - Math.sign(p.r) * 4.4, p.b - 5]))); this.watch.rotation.y = Math.PI / 4; this.watch.scale.setScalar(SIZE); this.scene.add(this.watch);
+    } else if (this.watch) this.scene.remove(this.watch);
   }
 
   // ---- people ----
@@ -161,6 +166,7 @@ export class Stage {
     }
     for (const [role, p] of Object.entries(this.town.places)) { this.placeTags[role].hidden = !plan.built.includes(role); this.place(this.placeTags[role], p.group.position, p.top + .5); }
     if (!this.calm) this.town.clouds.forEach((c, i) => { c.position.x += Math.sin(t * .1 + i) * .004; });
+    if (this.watch && !this.calm) animate(this.watch, t, 0, 2);
     this.town.tick(this.calm ? 1 : dt);
     this.renderer.render(this.scene, this.camera);
     this.canvas.dataset.draws = this.renderer.info.render.calls;
@@ -179,8 +185,8 @@ export class Stage {
       return { s, cam: new THREE.PerspectiveCamera(24, 1, .1, 30) };
     })();
     const who = makeCharacter({ ...visitor, count: 0 }), { s, cam } = this.studio;
-    who.rotation.y = visitor.role === 'driver' ? -.7 : -.35; s.add(who);
-    if (visitor.role === 'driver') { cam.position.set(0, 2.3, 9.4); cam.lookAt(0, 1.5, 0); } else { cam.position.set(0, 2, 4.7); cam.lookAt(0, 1.62, 0); }
+    who.rotation.y = (visitor.guise ?? visitor.role) === 'driver' ? -.7 : -.35; s.add(who);
+    if ((visitor.guise ?? visitor.role) === 'driver') { cam.position.set(0, 2.3, 9.4); cam.lookAt(0, 1.5, 0); } else { cam.position.set(0, 2, 4.7); cam.lookAt(0, 1.62, 0); }
     this.renderer.setPixelRatio(1); this.renderer.setSize(S, S, false); this.renderer.render(s, cam);
     canvas.width = canvas.height = S; canvas.getContext('2d').drawImage(this.canvas, 0, 0);
     this.renderer.setPixelRatio(ratio); this.renderer.setSize(old.x, old.y, false);

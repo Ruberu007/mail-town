@@ -13,7 +13,7 @@ await edit('index.html', ['href="/', 'href="'], ['<title>Mail Town</title>', '<t
 await edit('style.css', ['url(/fonts/', 'url(fonts/'], ['url(/fonts-title/', 'url(fonts/']);
 await edit('js/kit.js', ["'/vendor/", "'../vendor/"]);
 for (const f of ['state', 'backlog', 'settings']) await edit(`js/${f}.js`, ["'../../shared/", "'../shared/"]);
-await writeFile(`${out}/js/demo-api.js`, `import { demoMails, demoReceipts, demoReveal } from '../src/demo.js';
+await writeFile(`${out}/js/demo-api.js`, `import { demoMails, demoSpam, demoReceipts, demoReveal } from '../src/demo.js';
 import { sumReceipts } from '../shared/visitors.js';
 import { Backlog, backlogRoutes, memoryStore } from '../src/backlog.js';
 import { demoGmail } from '../src/demo-backlog.js';
@@ -21,6 +21,7 @@ const old = backlogRoutes(new Backlog({ gmail: demoGmail(), store: memoryStore()
 const answers = {
   '/api/status': () => ({ configured: false, connected: false, canArchive: false }),
   '/api/mail': () => ({ demo: true, account: null, more: false, mails: demoMails() }),
+  '/api/spam': () => demoSpam(),
   '/api/receipts': () => sumReceipts(demoReceipts()),
   '/api/reveal': q => ({ text: demoReveal(q.get('id')) }),
 };

@@ -7,7 +7,7 @@ import { GmailClient, GmailError } from './gmail.js';
 import { GoogleAuth } from './oauth.js';
 import { Backlog, backlogRoutes, memoryStore } from './backlog.js';
 import { demoGmail } from './demo-backlog.js';
-import { demoMails, demoReceipts, demoReveal } from './demo.js';
+import { demoSpam, demoMails, demoReceipts, demoReveal } from './demo.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FOLDERS = {
@@ -48,6 +48,9 @@ export async function createApp({ dir = join(ROOT, 'data'), port = 4310, fetch }
       const days = [1, 3, 7].includes(Number(q.get('days'))) ? Number(q.get('days')) : 1;
       return { demo: false, ...await gmail.listDaily(days) };
     },
+    'GET /api/spam': async q => (q.get('demo') ? demoSpam() : gmail.spam()),
+    'POST /api/rescue': async (_, body) => { await gmail.rescue(idsIn(body)); return { ok: true }; },
+    'POST /api/unrescue': async (_, body) => { await gmail.returnToSpam(idsIn(body)); return { ok: true }; },
     'GET /api/receipts': async q => sumReceipts(q.get('demo') ? demoReceipts() : await gmail.receiptsThisMonth()),
     'GET /api/reveal': async q => {
       const id = q.get('id') ?? '';

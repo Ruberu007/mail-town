@@ -8,7 +8,9 @@ export class TownState {
   }
 
   /** Mail of a removed building stays out of sight, unless it is urgent. */
-  get visitors() { return groupVisitors(this.mails.filter(m => m.urgent || !this.hidden.has(m.role)), new Set([...this.kept, ...this.away])); }
+  get visitors() { return groupVisitors(this.mails.filter(m => (m.urgent || !this.hidden.has(m.role)) && (m.role !== 'stranger' || !m.verdict || m.verdict === 'genuine')), new Set([...this.kept, ...this.away])); }
+  /** Everything still in the Dark Alley, for the detective's report. */
+  get alley() { return this.mails.filter(m => m.role === 'stranger' && !this.kept.has(m.id) && !this.away.has(m.id)); }
   get built() { return [...this.seen].filter(r => !this.hidden.has(r)); }
   get canUndo() { return this.history.length > 0; }
   keptMails(role) { return this.mails.filter(m => m.role === role && this.kept.has(m.id) && !this.away.has(m.id)); }
@@ -33,7 +35,7 @@ export class TownState {
 
   /** Gives every letter its building, and builds the ones that are new. */
   sort() {
-    for (const m of this.mails) { m.first ??= m.role; m.role = movedRole(crowdIdentity({ ...m, role: m.first }).key, this.moved, this.profession); }
+    for (const m of this.mails) { m.first ??= m.role; if (m.first === 'stranger') { m.role = 'stranger'; continue; } m.role = movedRole(crowdIdentity({ ...m, role: m.first }).key, this.moved, this.profession); }
     this.arrive(this.mails.map(m => m.role));
   }
   arrive(roles) { this.fresh = [...new Set(roles)].filter(r => !this.seen.has(r)); this.fresh.forEach(r => this.seen.add(r)); return this.fresh; }
@@ -49,6 +51,32 @@ export class TownState {
     return whole ? domain : null;
   }
   keyOf(mail) { return crowdIdentity({ ...mail, role: mail.first ?? mail.role }).key; }
+
+  /** Spam comes after the daily mail, so a slow check never holds up the morning. */
+  async loadSpam() {
+    const mails = this.mails, got = await this.api.spam();
+    if (mails !== this.mails) return false; // the day was changed meanwhile
+    const here = new Set(mails.map(m => m.id));
+    this.mails.push(...got.letters.filter(m => !here.has(m.id)));
+    this.sort(); this.save(); this.onChange();
+    return true;
+  }
+  /** Out of spam, into the inbox, and off to the building where it belongs. */
+  async rescue(ids) {
+    const step = { type: 'rescue', ids };
+    this.free(ids, true); this.history.push(step); this.changed(ids.length);
+    try { await this.enqueue(() => this.api.rescue(ids)); }
+    catch (e) {
+      step.failed = true;
+      const at = this.history.indexOf(step);
+      if (at >= 0) { this.history.splice(at, 1); this.free(ids, false); this.changed(-ids.length); }
+      throw e;
+    }
+  }
+  free(ids, out) {
+    for (const m of this.mails) if (ids.includes(m.id)) { m.first = out ? m.guise.role : 'stranger'; m.urgent = out && m.guise.urgent; }
+    this.sort();
+  }
 
   keep(ids) {
     ids.forEach(i => this.kept.add(i));
@@ -78,6 +106,12 @@ export class TownState {
   async undo() {
     const step = this.history.pop();
     if (!step) return null;
+    if (step.type === 'rescue') {
+      this.free(step.ids, false); this.changed(-step.ids.length);
+      try { await this.enqueue(() => (step.failed ? null : this.api.unrescue(step.ids))); }
+      catch (e) { this.free(step.ids, true); this.history.push(step); this.changed(step.ids.length); throw e; }
+      return step;
+    }
     const back = step.type === 'keep' ? this.kept : this.away;
     step.ids.forEach(i => back.delete(i));
     this.changed(-step.ids.length);

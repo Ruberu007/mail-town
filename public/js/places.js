@@ -22,7 +22,7 @@ export const PLACES = {
   music: { place: 'Music Hall', who: 'Lute player', hello: 'Something new to enjoy tonight.', about: 'Films, games, music and books.' },
   gossip: { place: 'Theatre', who: 'Venetian lady', hello: 'You will not believe whom I just saw…', about: 'Facebook, LinkedIn, Reddit and friends.' },
   hawker: { place: 'Fairground', who: 'Jester', hello: 'Special price! Only today! And tomorrow!', about: 'Promotions and offers.' },
-  stranger: { place: 'Dark alley', who: 'Plague doctor', hello: 'Psst. You did not see me.', about: 'Spam. A detective who rescues good mail from here comes in a later version.' },
+  stranger: { place: 'Dark alley', who: 'Plague doctor', hello: 'The detective vouches for this one.', about: 'Spam from the last 30 days, checked by the detective.' },
 };
 export const ORDER = Object.keys(PLACES);
 

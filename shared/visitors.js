@@ -40,7 +40,7 @@ export function groupVisitors(mails, keptIds = new Set()) {
     if (keptIds.has(mail.id)) continue;
     const name = mail.from.name || mail.from.email;
     const key = senderKey(mail, name);
-    if (!byKey.has(key)) byKey.set(key, { key, name, role: mail.role, urgent: false, latest: 0, mails: [] });
+    if (!byKey.has(key)) byKey.set(key, { key, name, role: mail.role, urgent: false, latest: 0, mails: [], ...(mail.guise && mail.role === 'stranger' && { guise: mail.guise.role }) });
     const v = byKey.get(key);
     v.mails.push(mail);
     v.urgent ||= mail.urgent;

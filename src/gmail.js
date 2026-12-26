@@ -1,4 +1,5 @@
-import { classify, cleanText, maskCodes } from '../shared/classify.js';
+import { classify, cleanText, domainOf, maskCodes } from '../shared/classify.js';
+import { investigate, senderCheck } from '../shared/detective.js';
 
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const LIMIT = 100;
@@ -37,6 +38,12 @@ export function toMail(message, account, config) {
 
 export function hideSecrets(mail) {
   return mail.secret ? { ...mail, subject: maskCodes(mail.subject), snippet: maskCodes(mail.snippet) } : mail;
+}
+
+/** A letter from spam, with the character it would be if it turned out to be real. */
+export function toSuspect(mail, facts, config) {
+  const { role, urgent, secret } = classify({ ...mail, labels: mail.labels.filter(l => l !== 'SPAM') }, config);
+  return hideSecrets({ ...mail, role: 'stranger', urgent: false, secret, unsubscribe: null, guise: { role, urgent, secret }, ...investigate(mail, facts) });
 }
 
 export class GmailError extends Error {
@@ -129,7 +136,39 @@ export class GmailClient {
     return `${cleanText(m.payload?.headers?.[0]?.value)}\n${cleanText(m.snippet)}`.trim();
   }
 
-  // The only two writes in the app. Neither can delete anything.
+  /** Real history only: Gmail's search is loose, so the address is compared letter by letter. */
+  async history(address) {
+    if (!/^[^\s"(){}<>]+@[a-z0-9.-]+$/.test(address)) return { wrote: false, received: 0 };
+    const count = async (q, header) => {
+      const page = await this.call('/messages?' + new URLSearchParams({ q, maxResults: 3 }), { tries: 9 });
+      const found = await Promise.all((page.messages ?? []).map(m => this.call(`/messages/${m.id}?format=metadata&metadataHeaders=${header}`, { tries: 9 }).catch(e => { if (e.code !== 'NOT_FOUND') throw e; })));
+      return found.filter(m => m?.payload?.headers?.some(h => h.name.toLowerCase() === header.toLowerCase() && h.value.toLowerCase().split(/[\s,<>;"]+/).includes(address))).length;
+    };
+    const [sent, received] = await Promise.all([count(`in:sent to:"${address}"`, 'To'), count(`from:"${address}" -in:sent`, 'From')]);
+    return { wrote: sent > 0, received };
+  }
+  async spam() {
+    const account = await this.account(), known = new Map(), out = [];
+    const page = await this.call('/messages?' + new URLSearchParams({ q: 'in:spam newer_than:30d', maxResults: LIMIT, includeSpamTrash: 'true' }));
+    const ids = (page.messages ?? []).map(m => m.id); let next = 0;
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      while (next < ids.length) {
+        const i = next++; let raw;
+        try { raw = await this.call(`/messages/${ids[i]}?${META}&metadataHeaders=Reply-To&metadataHeaders=Authentication-Results`, { tries: 9 }); }
+        catch (e) { if (e.code === 'NOT_FOUND') continue; throw e; }
+        const all = name => (raw.payload?.headers ?? []).filter(h => h.name.toLowerCase() === name).map(h => h.value);
+        const mail = toMail(raw, account, this.config), address = mail.from.email.toLowerCase();
+        if (!known.has(address)) known.set(address, this.history(address));
+        const facts = { check: senderCheck(all('authentication-results'), domainOf(address)), replyTo: parseFrom(all('reply-to')[0] ?? '').email, ...await known.get(address) };
+        out[i] = { ...toSuspect(mail, facts, this.config), gmailUrl: mail.gmailUrl.replace('#all/', '#spam/') };
+      }
+    }));
+    return { letters: out.filter(Boolean), more: Boolean(page.nextPageToken) };
+  }
+
+  // Every write in the app. They only move labels, and none can delete anything.
+  async rescue(ids) { await this.call('/messages/batchModify', { method: 'POST', body: { ids, removeLabelIds: ['SPAM'], addLabelIds: ['INBOX'] } }); }
+  async returnToSpam(ids) { await this.call('/messages/batchModify', { method: 'POST', body: { ids, removeLabelIds: ['INBOX'], addLabelIds: ['SPAM'] } }); }
   async archive(ids) { await this.call('/messages/batchModify', { method: 'POST', body: { ids, removeLabelIds: ['INBOX'] } }); }
   async restore(ids) { await this.call('/messages/batchModify', { method: 'POST', body: { ids, addLabelIds: ['INBOX'] } }); }
 }

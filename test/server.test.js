@@ -17,7 +17,9 @@ const ask = (path, { method = 'GET', headers = {}, body } = {}) => new Promise((
 test('demo mail arrives without an account', async () => {
   const r = await ask('/api/mail?days=1&demo=1'); const d = JSON.parse(r.text);
   assert.equal(r.status, 200); assert.equal(d.demo, true);
-  assert.equal(new Set(d.mails.map(m => m.role)).size, 11);
+  assert.equal(new Set(d.mails.map(m => m.role)).size, 10);
+  const spam = JSON.parse((await ask('/api/spam?demo=1')).text).letters;
+  assert.deepEqual(spam.map(m => m.verdict), ['genuine', 'genuine', 'unsure', 'scam', 'scam', 'scam']);
 });
 test('demo codes are masked until asked for', async () => {
   const { mails } = JSON.parse((await ask('/api/mail?demo=1')).text);
@@ -33,6 +35,8 @@ test('refuses other hosts and cross-site writes', async () => {
 test('archive without an account says to sign in', async () => {
   const r = await ask('/api/archive', { method: 'POST', headers: { 'x-mail-town': '1' }, body: '{"ids":["abc"]}' });
   assert.equal(r.status, 401); assert.equal(JSON.parse(r.text).code, 'SIGNED_OUT');
+  assert.equal((await ask('/api/spam')).status, 401);
+  assert.equal((await ask('/api/rescue', { method: 'POST', body: '{"ids":["a"]}' })).status, 403);
 });
 test('bad input is a 400, not a crash', async () => {
   for (const body of ['nope', '{}', '{"ids":[]}', '{"ids":["../x"]}', 'null'])

@@ -240,6 +240,15 @@ const CAST = {
     hold(u.armL, put(group(put(ring(.2, .045, GOLD), {}), put(cone(.14, .26, GOLD), { at: [.26, -.1, 0], rot: [0, 0, 1.9] })), { at: [0, -.6, .1], rot: [1.6, 0, 0] }), -1.6);
     return p;
   },
+  // Night watchman after Rembrandt: lantern, lens and a wide hat
+  detective() {
+    const c = '#6b5334', p = person({ skin: '#dba679', top: c, legs: '#3a3f52', girth: 1.08 }), u = p.userData;
+    u.body.add(put(cyl(.33, .56, .62, c, [0, .7, 0]), { scale: [1, 1, .9] }), ruff(), belt('#33241d'), put(box(.16, 1.1, .06, GOLD), { at: [0, 1.05, .3], rot: [0, 0, -.6] }), put(cone(.52, .42, '#4c3a24', [0, 1.36, 0]), {}));
+    u.head.add(...bob('#8f5a2c'), beard('#8f5a2c', .3), cyl(.62, .62, .06, '#33241d', [0, .2, 0]), cyl(.3, .38, .3, '#33241d', [0, .36, 0]), cyl(.385, .39, .07, '#a8292b', [0, .26, 0]), feather(LINEN, [-.3, .32, 0], .6));
+    hold(u.armL, put(group(ring(.13, .02, '#33241d', [0, .3, 0]), cyl(.17, .17, .05, '#33241d', [0, .16, 0], 8), cyl(.14, .14, .28, '#ffd76a', [0, 0, 0], 8), cyl(.18, .18, .05, '#33241d', [0, -.16, 0], 8)), { at: [0, -.76, .05], rot: [1.5, 0, 0] }), -1.5);
+    hold(u.armR, put(group(put(ring(.2, .035, GOLD), {}), put(cyl(.18, .18, .02, '#bfe0e6'), { rot: [Math.PI / 2, 0, 0] }), cyl(.03, .035, .32, '#6b4326', [0, -.36, 0], 8)), { at: [0, -.5, .16], rot: [1.9, 0, 0] }), -1.9);
+    return p;
+  },
   // Portrait sitters: a different face, hair and dress for each friend
   friend(n) {
     const c = pick(CLOTH, n >> 4), hair = pick(HAIR, n >> 2), style = (n >>> 7) % 4, p = person({ skin: pick(SKIN, n), top: c, legs: pick(CLOTH, n >> 5) }), u = p.userData;
@@ -252,7 +261,7 @@ const CAST = {
   },
 };
 
-const dress = (v, urgent = v.urgent) => (CAST[v.role] ?? CAST.friend)(hash(v.name), urgent, v.role === 'guard' && Date.now() - v.latest > 15 * 60_000);
+const dress = (v, urgent = v.urgent) => (CAST[v.guise ?? v.role] ?? CAST.friend)(hash(v.name), urgent, (v.guise ?? v.role) === 'guard' && Date.now() - v.latest > 15 * 60_000);
 export const followersFor = v => (!v.count || v.count < 5 ? 0 : v.role === 'driver' ? 1 : v.count < 30 ? 1 : v.count < 120 ? 2 : v.count < 350 ? 3 : 4);
 
 /** Look-alikes behind the leader of a crowd. More letters, bigger crowd. */
