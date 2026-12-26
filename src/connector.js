@@ -1,4 +1,5 @@
 import { classify, cleanText } from '../shared/classify.js';
+import { mailboxOf } from '../shared/visitors.js';
 import { hideSecrets } from './gmail.js';
 
 const problem = (message, code, detail = code) => Object.assign(new Error(message), { code, detail, known: true });
@@ -59,7 +60,7 @@ export class ConnectorGmail {
       id: thread.id, threadId: thread.id,
       from: { name: cleanText(m.addressDisplayNames?.find(n => n.emailAddress?.toLowerCase() === email.toLowerCase())?.displayName ?? ''), email },
       subject: cleanText(m.subject) || '(no subject)', snippet: cleanText(m.snippet), date: Number(m.internalDate) || Date.parse(m.date) || 0,
-      labels: m.labelIds ?? [], unsubscribe: null, gmailUrl: url.startsWith('https://mail.google.com/') ? url : null,
+      labels: m.labelIds ?? [], box: mailboxOf(m.toRecipients, this.account ?? ''), unsubscribe: null, gmailUrl: url.startsWith('https://mail.google.com/') ? url : null,
     };
     Object.assign(mail, classify(mail));
     if (mail.secret) this.texts.set(mail.id, `${mail.subject}\n${mail.snippet}`);

@@ -104,3 +104,10 @@ test('news from a removed building stays quiet', async () => {
   let mails = [m('a')]; const { s } = make({ mail: async () => ({ account: 'me', mails }) }); await s.load(); s.remove('friend'); mails = [m('a'), m('b')];
   assert.deepEqual(await s.refresh(), []);
 });
+test('mailboxes: choose one, and colleagues are work without being told', async () => {
+  const at = (id, email, box) => ({ ...typed(id, 'friend', email), box });
+  const { s } = make({ mail: async () => ({ account: 'me@gmail.com', mails: [at('a', 'ann@firm.co', 'me@firm.co'), at('b', 'x@other.co', 'me@firm.co'), at('c', 'c@gmail.com', 'me@gmail.com'), at('d', 'd@gmail.com', 'me@gmail.com'), at('e', 'e@list.org', 'list@list.org')] }) }); await s.load();
+  assert.deepEqual(s.boxes.sort(), ['me@firm.co', 'me@gmail.com']); assert.deepEqual(s.mails.map(m => m.role), ['courier', 'friend', 'friend', 'friend', 'friend']);
+  s.box = 'me@firm.co'; assert.equal(s.visitors.length, 2);
+  s.move(s.keyOf(s.mails[0]), 'friend'); assert.equal(s.mails[0].role, 'friend');
+});

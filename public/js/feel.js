@@ -45,7 +45,7 @@ export class Feel {
   }
   stop() { clearTimeout(this.timer); }
 
-  async dialog(sample) {
+  async dialog(sample, check_) {
     const s = this.sound, d = $('dialog'), check = (id, label, note, on, act) => { const b = el('input', { type: 'checkbox', id, checked: on, onchange: () => { act(b.checked); this.save(); } }); return el('label', { className: 'set' }, b, el('div', {}, el('b', { textContent: label }), el('span', { textContent: note }))); };
     const volume = el('input', { type: 'range', id: 'volume', min: 0, max: 1, step: .05, value: s.volume, oninput: () => s.set({ volume: Number(volume.value) }), onchange: () => { this.save(); s.cue('open'); } });
     const note = el('p', { className: 'fine' }), level = el('select', { id: 'level', onchange: async () => { this.level = level.value; this.save(); await tell(true); } }, el('option', { value: 'important', textContent: 'Urgent letters and people' }), el('option', { value: 'all', textContent: 'Every new letter' }), el('option', { value: 'off', textContent: 'Nothing' }));
@@ -63,7 +63,7 @@ export class Feel {
       el('label', { className: 'job' }, el('b', { textContent: 'Volume' }), volume),
       el('label', { className: 'job' }, el('b', { textContent: 'Tell me about' }), level), note,
       el('p', { className: 'fine', textContent: 'The town looks for new mail every 3 minutes while it is open. The sender walks in and rings a tiny bell. Notices show who wrote, never what.' }),
-      el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Done', onclick: () => d.close() }), el('button', { textContent: 'See a sample', onclick: () => { d.close(); sample(); } }), allow));
+      el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Done', onclick: () => d.close() }), el('button', { textContent: 'See a sample', onclick: () => { d.close(); sample(); } }), check_ && el('button', { textContent: 'Check for mail now', onclick: () => { d.close(); check_(); } }), allow));
     d.showModal(); await tell(false);
   }
 }

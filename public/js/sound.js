@@ -104,6 +104,8 @@ export class Sound {
     const now = performance.now(); if (now - (this.last[name] ?? -1e9) < 120) return; this.last[name] = now;
     play(this.ctx, this.fx, name, this.ctx.currentTime + .02);
   }
+  /** The whole little tune by the audio clock, which keeps going behind other windows. */
+  peal(times) { if (this.on && this.ctx) times.forEach((t, i) => tinyBell(this.ctx, this.fx, i, this.ctx.currentTime + .05 + t)); }
   ring(i) { if (this.on && this.ctx) tinyBell(this.ctx, this.fx, i, this.ctx.currentTime + .01); }
   play() {
     this.playing = true; let next = this.ctx.currentTime + .1, i = 0;

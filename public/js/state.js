@@ -1,16 +1,17 @@
-import { crowdIdentity, groupVisitors, movedRole, moveKeys } from '../../shared/visitors.js';
+import { crowdIdentity, groupVisitors, isColleague, mailboxes, movedRole, moveKeys } from '../../shared/visitors.js';
 
 /** What is waiting, kept and undoable. No drawing in here. */
 export class TownState {
   constructor({ api, storage, persist = true, onChange = () => {} }) {
-    Object.assign(this, { api, storage, persist, onChange, mails: [], away: new Set(), kept: new Set(), cleared: 0, history: [], more: false, account: null, seen: new Set(), hidden: new Set(), moved: {}, profession: '', fresh: [] });
+    Object.assign(this, { api, storage, persist, onChange, mails: [], away: new Set(), kept: new Set(), cleared: 0, history: [], more: false, account: null, seen: new Set(), hidden: new Set(), moved: {}, profession: '', box: null, fresh: [] });
     this.queue = Promise.resolve();
   }
 
   /** Mail of a removed building stays out of sight, unless it is urgent. */
-  get visitors() { return groupVisitors(this.mails.filter(m => (m.urgent || !this.hidden.has(m.role)) && (m.role !== 'stranger' || !m.verdict || m.verdict === 'genuine')), new Set([...this.kept, ...this.away])); }
+  get visitors() { return groupVisitors(this.mails.filter(m => (!this.box || m.box === this.box) && (m.urgent || !this.hidden.has(m.role)) && (m.role !== 'stranger' || !m.verdict || m.verdict === 'genuine')), new Set([...this.kept, ...this.away])); }
   /** Everything still in the Dark Alley, for the detective's report. */
   get alley() { return this.mails.filter(m => m.role === 'stranger' && !this.kept.has(m.id) && !this.away.has(m.id)); }
+  get boxes() { return mailboxes(this.mails); }
   get built() { return [...this.seen].filter(r => !this.hidden.has(r)); }
   get canUndo() { return this.history.length > 0; }
   keptMails(role) { return this.mails.filter(m => m.role === role && this.kept.has(m.id) && !this.away.has(m.id)); }
@@ -35,7 +36,8 @@ export class TownState {
 
   /** Gives every letter its building, and builds the ones that are new. */
   sort() {
-    for (const m of this.mails) { m.first ??= m.role; if (m.first === 'stranger') { m.role = 'stranger'; continue; } m.role = movedRole(crowdIdentity({ ...m, role: m.first }).key, this.moved, this.profession); }
+    const boxes = this.boxes; if (this.box && !boxes.includes(this.box)) this.box = null;
+    for (const m of this.mails) { m.first ??= m.role; if (m.first === 'stranger') { m.role = 'stranger'; continue; } m.role = movedRole(crowdIdentity({ ...m, role: m.first }).key, this.moved, this.profession); if (m.role === 'friend' && !this.moved[moveKeys(this.keyOf(m)).own] && isColleague(m, boxes)) m.role = 'courier'; }
     this.arrive(this.mails.map(m => m.role));
   }
   arrive(roles) { this.fresh = [...new Set(roles)].filter(r => !this.seen.has(r)); this.fresh.forEach(r => this.seen.add(r)); return this.fresh; }

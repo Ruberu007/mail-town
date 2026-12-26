@@ -44,7 +44,7 @@ const backlog = new BacklogView({ request, trouble, stopVisiting, stage: () => s
 function setMode(to) {
   if (mode === to) return;
   mode = to; selected = place = null; $('talk').hidden = true;
-  if (mode === 'backlog') { $('days').hidden = true; backlog.enter(); } else { backlog.leave(); $('bar').hidden = $('connect').hidden = false; $('bar').max = LETTERS_PER_ORNAMENT; lookedAt = undefined; }
+  if (mode === 'backlog') { $('days').hidden = $('box').hidden = true; backlog.enter(); } else { backlog.leave(); $('bar').hidden = $('connect').hidden = false; $('bar').max = LETTERS_PER_ORNAMENT; lookedAt = undefined; }
   draw();
 }
 
@@ -183,6 +183,8 @@ function draw() {
   $('waiting').textContent = busy ? 'Opening the gate…' : letters ? `${plural(all.length, 'visitor')}, ${plural(letters, 'letter')}` : failed ? 'Your letters could not be loaded.' : 'All quiet. Nobody is waiting.';
   $('days').hidden = demo;
   $('days').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === days)));
+  const boxes = state.boxes, pickBox = $('box'); pickBox.hidden = boxes.length < 2;
+  pickBox.replaceChildren(el('option', { value: '', textContent: 'All mailboxes' }), ...boxes.map(b => el('option', { value: b, textContent: b }))); pickBox.value = state.box ?? '';
   let group = null;
   $('list').replaceChildren(...all.flatMap(v => {
     const b = el('button', { className: v.urgent ? 'urgent' : '', onclick: () => choose(v.key) }, el('b', { textContent: v.name }), el('i', { textContent: v.urgent ? 'Urgent' : v.mails.length > 1 ? v.mails.length : '' }), el('span', { textContent: v.mails[0].subject }));
@@ -212,7 +214,7 @@ function drawLetter() {
   fill(box, closeButton(() => { selected = place = null; draw(); }), frame(stage, v),
     el('div', { className: 'who' }, el('span', {}, el('b', { textContent: v.name }), ` ${who}`), el('span', { textContent: when(mail.date) })),
     el('p', { className: 'hello', textContent: mail.urgent ? 'This one cannot wait.' : cast.hello }),
-    el('h3', { textContent: mail.subject }), body, v.role === 'stranger' && clues(mail.clues),
+    el('h3', { textContent: mail.subject }), body, mail.box && state.account && mail.box !== state.account.toLowerCase() && el('p', { className: 'fine', textContent: `Sent to ${mail.box}` }), v.role === 'stranger' && clues(mail.clues),
     v.mails.length > 1 && el('div', { className: 'steps' }, el('button', { textContent: 'Previous', onclick: () => move(-1) }), el('span', { textContent: `Letter ${letterIndex + 1} of ${v.mails.length}` }), el('button', { textContent: 'Next', onclick: () => move(1) })),
     el('div', { className: 'row' },
       v.role === 'stranger' && button('Rescue', 'R', () => rescue(mail), 'main'), mail.secret && el('button', { textContent: 'Show code', onclick: () => reveal(mail, body) }),
@@ -251,7 +253,7 @@ async function start(useDemo) {
 }
 const cover = () => ($('talk').hidden ? 0 : $('talk').offsetHeight + 24);
 /** The sender comes in person to say that a letter is here. */
-const herald = new Herald({ ring: i => feel.sound.ring(i), read: v => { if (v.key == null) return; if (mode === 'backlog') setMode('daily'); if (state.visitors.some(x => x.key === v.key)) choose(v.key, true); } });
+const herald = new Herald({ ring: i => feel.sound.ring(i), peal: t => feel.sound.peal(t), read: v => { if (v.key == null) return; if (mode === 'backlog') setMode('daily'); if (state.visitors.some(x => x.key === v.key)) choose(v.key, true); } });
 function callFor(mail, text) {
   const v = state.visitors.find(x => x.mails.some(m => m.id === mail.id)); if (v) herald.call(v, text, cover());
 }
@@ -259,11 +261,16 @@ function sample() {
   const v = visitor() ?? ordered().find(x => x.role === 'friend') ?? ordered()[0];
   herald.call(v ?? { key: null, name: 'Nila', role: 'friend', latest: 0 }, `New letter from ${v?.name ?? 'Nila'}`, cover());
 }
+async function checkNow() {
+  toast('Looking for new mail…');
+  try { const n = await lookForMail(); toast(n ? `${plural(n, 'new letter')} came in` : 'No new mail since the last look'); } catch (e) { trouble(e); }
+}
 async function lookForMail() {
-  if (busy || demo) return;
+  if (busy || demo) return 0;
   const mine = state, news = await mine.refresh(days);
-  if (mine !== state || !news.length) return;
+  if (mine !== state || !news.length) return 0;
   announce(false); feel.arrived(news, state.visitors.length, callFor);
+  return news.length;
 }
 
 try { stage = new Stage({ canvas: $('scene'), labels: $('labels'), onPick: v => (mode === 'backlog' ? backlog.choose(v.pick, true) : choose(v.key, true)), onPlace: role => { if (mode === 'backlog') return backlog.filter(role); place = role; selected = null; draw(); } }); }
@@ -272,7 +279,8 @@ catch (e) { console.error(e); toast('This browser cannot draw the town, but the 
 $('nearer').onclick = () => stage?.zoom(.75); $('farther').onclick = () => stage?.zoom(1.33);
 $('whole').onclick = () => { if (mode === 'backlog') { backlog.selected = backlog.crowd = null; backlog.draw(); } else { selected = place = null; draw(); } stage?.whole(); };
 $('buildings').onclick = () => buildingsDialog(state, { work: job => { state.work(job); state.fresh = []; moved(); }, remove: removeBuilding, back: role => { state.bringBack(role); state.fresh = []; if (role === 'stranger') investigate(); if (mode === 'backlog') backlog.refresh(); draw(); } });
-$('sound').onclick = () => feel.dialog(sample);
+$('box').onchange = () => { state.box = $('box').value || null; selected = place = null; draw(); };
+$('sound').onclick = () => feel.dialog(sample, demo ? null : checkNow);
 $('undo').onclick = () => (mode === 'backlog' ? backlog.undo() : undo());
 $('connect').onclick = () => (mode === 'backlog' ? backlog.scan(!['stopped', 'paused'].includes(backlog.data.phase)) : connect());
 $('modes').onclick = e => { if (e.target.dataset.mode && !busy) setMode(e.target.dataset.mode); };

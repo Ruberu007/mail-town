@@ -11,6 +11,20 @@ function ownerDomain(email) {
 const PLATFORMS = { 'facebookmail.com': 'Facebook', 'facebook.com': 'Facebook', 'linkedin.com': 'LinkedIn', 'redditmail.com': 'Reddit', 'instagram.com': 'Instagram', 'youtube.com': 'YouTube', 'x.com': 'X', 'quora.com': 'Quora', 'discord.com': 'Discord' };
 
 const PUBLIC_MAIL = new Set(['gmail.com', 'googlemail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'live.com', 'icloud.com', 'me.com', 'proton.me', 'protonmail.com', 'aol.com', 'gmx.com', 'substack.com', 'medium.com', 'stripe.com', 'google.com']);
+const ADDRESS = /^[^\s"(){}<>:;,]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+/** The reader's own address a letter came to. Several recipients say nothing about which one is theirs. */
+export function mailboxOf(to = [], account = '') {
+  const all = [...new Set(to.map(a => String(a).toLowerCase().trim()).filter(a => ADDRESS.test(a)))], main = account.toLowerCase();
+  return all.includes(main) ? main : all.length === 1 ? all[0] : null;
+}
+/** Mailboxes in view, the busiest first. One stray letter does not make a mailbox. */
+export function mailboxes(mails) {
+  const n = new Map(); for (const m of mails) if (m.box) n.set(m.box, (n.get(m.box) ?? 0) + 1);
+  return [...n].filter(([, c]) => c > 1).sort((a, b) => b[1] - a[1]).map(([box]) => box);
+}
+/** Same company as one of the reader's own mailboxes: work. */
+export const isColleague = (mail, boxes) => { const d = ownerDomain(mail.from.email); return !PUBLIC_MAIL.has(d) && boxes.some(b => ownerDomain(b) === d); };
+
 /** The two names a sender can be moved under: just them, or everyone at their company. */
 export function moveKeys(key) {
   const own = key.slice(key.indexOf('|') + 1), first = own.split('|')[0];

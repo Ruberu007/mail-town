@@ -59,3 +59,7 @@ test('an answer that is too large is asked for in smaller parts', async () => {
   const { gmail, calls } = fake((t, i) => (i.pageSize > 10 ? err('response_too_large') : { threads: [thread('a', 'a@b.test', 'x')] }));
   assert.equal((await gmail.listDaily(1)).mails.length, 1); assert.deepEqual(calls.map(c => c[1].pageSize), [25, 12, 6]);
 });
+test('knows which mailbox a letter came to', async () => {
+  const { gmail } = fake(() => ({ threads: [thread('a', 'x@y.test', 's', { toRecipients: ['Me@G.com'] }), thread('b', 'x@y.test', 's', { toRecipients: ['me@work.test'] }), thread('c', 'x@y.test', 's', { toRecipients: ['me@work.test', 'you@work.test'] }), thread('d', 'x@y.test', 's', { toRecipients: ['undisclosed-recipients:;'] })] }));
+  assert.deepEqual((await gmail.listDaily(1)).mails.map(m => m.box), ['me@g.com', 'me@work.test', null, null]);
+});

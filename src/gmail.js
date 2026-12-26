@@ -1,9 +1,10 @@
 import { classify, cleanText, domainOf, maskCodes } from '../shared/classify.js';
+import { mailboxOf } from '../shared/visitors.js';
 import { investigate, senderCheck } from '../shared/detective.js';
 
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const LIMIT = 100;
-const META = 'format=metadata&' + ['From', 'Subject', 'List-Unsubscribe'].map(h => 'metadataHeaders=' + h).join('&');
+const META = 'format=metadata&' + ['From', 'To', 'Subject', 'List-Unsubscribe'].map(h => 'metadataHeaders=' + h).join('&');
 
 export function parseFrom(value = '') {
   const hit = value.match(/^\s*(.*?)\s*<([^<>]+)>\s*$/);
@@ -30,6 +31,7 @@ export function toMail(message, account, config) {
     snippet: cleanText(message.snippet),
     date: Number(message.internalDate) || 0,
     labels,
+    box: mailboxOf((headers.to ?? '').split(',').map(t => parseFrom(t).email), account),
     unsubscribe: labels.includes('SPAM') ? null : unsubscribeLink(headers['list-unsubscribe']),
     gmailUrl: `https://mail.google.com/mail/?authuser=${encodeURIComponent(account)}#all/${message.threadId}`,
   };

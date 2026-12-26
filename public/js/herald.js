@@ -9,7 +9,7 @@ const swing = t => { let a = 0; for (const r of RINGS) { const d = t - r; if (d 
 
 /** Someone walks in from the corner to say that a letter came. */
 export class Herald {
-  constructor({ ring, read }) { Object.assign(this, { ring, read, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }); }
+  constructor({ ring, peal, read }) { Object.assign(this, { ring, peal, read, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }); }
 
   setUp() {
     this.box = el('div', { id: 'herald', hidden: true });
@@ -36,6 +36,8 @@ export class Herald {
     const main = this.box.parentElement, narrow = main.clientWidth < 1100;
     this.box.style.bottom = `${narrow ? (cover || (main.clientWidth < 640 ? 64 : 8)) : 8}px`;
     this.box.hidden = false; this.time = 0; this.rung = 0;
+    // Behind another window nothing is drawn, so ring now and walk in silently later.
+    if (document.hidden) { this.peal(RINGS); this.rung = RINGS.length; }
     if (!again) {
       if (this.figure) { this.scene.remove(this.figure); dispose(this.figure); }
       if (this.renderer) { this.figure = makeCharacter({ ...visitor, count: 0, urgent: false }, { bell: true }); this.figure.position.x = this.calm ? STAND : OUT; this.scene.add(this.figure); }
@@ -43,7 +45,7 @@ export class Herald {
     } else this.state = 'here';
     this.bubble.classList.toggle('show', this.state === 'here');
     if (this.calm || !this.renderer) { // still picture, one soft ring, gone after a while
-      this.pose(0, 0, 0); this.renderer?.render(this.scene, this.camera); this.ring(0); clearTimeout(this.timer);
+      this.pose(0, 0, 0); this.renderer?.render(this.scene, this.camera); if (!this.rung) this.ring(0); clearTimeout(this.timer);
       const end = () => { if (this.held) this.timer = setTimeout(end, 2000); else this.gone(); }; this.timer = setTimeout(end, STAY * 1000); return;
     }
     if (!this.running) { this.running = true; this.last = performance.now(); requestAnimationFrame(n => this.frame(n)); }
