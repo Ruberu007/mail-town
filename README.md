@@ -51,7 +51,8 @@ start clearing while it runs.
 ## Sounds and notices
 
 Press **Sound** for town sounds, lute music, volume and what to be told about. **M** mutes. The town looks for new mail
-every 3 minutes while it is open. Notices name the sender, never the subject, and codes and spam never cause one.
+every 3 minutes while it is open. The sender walks in from the corner and rings a tiny bell with both hands.
+Notices name the sender, never the subject, and codes and spam never cause one.
 Nothing can arrive while the town is closed. All sounds and the tune are made by the app (`public/js/sound.js`).
 
 ## The spam detective

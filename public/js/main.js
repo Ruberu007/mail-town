@@ -5,6 +5,7 @@ import { Stage } from './stage.js';
 import { PLACES, ORDER } from './places.js';
 import { buildingsDialog, moveDialog } from './settings.js';
 import { Feel } from './feel.js';
+import { Herald } from './herald.js';
 import { drawAlley, clues, rescueWithCare } from './detective.js';
 import { LETTERS_PER_ORNAMENT, ornamentName } from './town.js';
 
@@ -248,11 +249,21 @@ async function start(useDemo) {
   draw();
   if (demo) feel.stop(); else feel.watch(lookForMail);
 }
+const cover = () => ($('talk').hidden ? 0 : $('talk').offsetHeight + 24);
+/** The sender comes in person to say that a letter is here. */
+const herald = new Herald({ ring: i => feel.sound.ring(i), read: v => { if (v.key == null) return; if (mode === 'backlog') setMode('daily'); if (state.visitors.some(x => x.key === v.key)) choose(v.key, true); } });
+function callFor(mail, text) {
+  const v = state.visitors.find(x => x.mails.some(m => m.id === mail.id)); if (v) herald.call(v, text, cover());
+}
+function sample() {
+  const v = visitor() ?? ordered().find(x => x.role === 'friend') ?? ordered()[0];
+  herald.call(v ?? { key: null, name: 'Nila', role: 'friend', latest: 0 }, `New letter from ${v?.name ?? 'Nila'}`, cover());
+}
 async function lookForMail() {
   if (busy || demo) return;
   const mine = state, news = await mine.refresh(days);
   if (mine !== state || !news.length) return;
-  announce(false); feel.arrived(news, state.visitors.length);
+  announce(false); feel.arrived(news, state.visitors.length, callFor);
 }
 
 try { stage = new Stage({ canvas: $('scene'), labels: $('labels'), onPick: v => (mode === 'backlog' ? backlog.choose(v.pick, true) : choose(v.key, true)), onPlace: role => { if (mode === 'backlog') return backlog.filter(role); place = role; selected = null; draw(); } }); }
@@ -261,7 +272,7 @@ catch (e) { console.error(e); toast('This browser cannot draw the town, but the 
 $('nearer').onclick = () => stage?.zoom(.75); $('farther').onclick = () => stage?.zoom(1.33);
 $('whole').onclick = () => { if (mode === 'backlog') { backlog.selected = backlog.crowd = null; backlog.draw(); } else { selected = place = null; draw(); } stage?.whole(); };
 $('buildings').onclick = () => buildingsDialog(state, { work: job => { state.work(job); state.fresh = []; moved(); }, remove: removeBuilding, back: role => { state.bringBack(role); state.fresh = []; if (role === 'stranger') investigate(); if (mode === 'backlog') backlog.refresh(); draw(); } });
-$('sound').onclick = () => feel.dialog();
+$('sound').onclick = () => feel.dialog(sample);
 $('undo').onclick = () => (mode === 'backlog' ? backlog.undo() : undo());
 $('connect').onclick = () => (mode === 'backlog' ? backlog.scan(!['stopped', 'paused'].includes(backlog.data.phase)) : connect());
 $('modes').onclick = e => { if (e.target.dataset.mode && !busy) setMode(e.target.dataset.mode); };

@@ -37,8 +37,6 @@ export const CUES = {
   rescue: calls([['D4', .1], ['A4', .1], ['D5', .35]], .13),
   open: run(['D4', 'A4'], .06, .35),
   // what happens
-  mail: calls([['G4', .13], ['C5', .13], ['G4', .13], ['C5', .4]], .11),
-  urgent: calls([['D4', .1], ['D4', .1], ['D4', .1], ['A4', .32], ['F4', .13], ['A4', .5]], .16),
   grow: run(['D4', 'E4', 'F4', 'A4', 'B4', 'D5', 'E5', 'A5'], .055, .35),
   clear: (c, o, t) => ['D5', 'C5', 'A4', 'G4', 'A4', 'D4'].forEach((n, i) => bell(c, o, t + i * .3, N[n], .26, 2.2)),
   build: (c, o, t) => [0, .17, .34, .6].forEach((d, i) => knock(c, o, t + d, 210 - i * 12, .45)),
@@ -59,9 +57,16 @@ export const CUES = {
 };
 
 // Paper and clicks are thin beside strings, so they are lifted to match.
-const LIFT = { archive: 2.6, bills: 6, tech: 4.5, hawker: 3, newspaper: 2.2, trade: 1.8, banker: 1.8, shopkeeper: 1.5, post: 1.8, mail: 1.7, courier: 1.6, jobs: 1.7, rescue: 1.4, health: 1.4, travel: 1.5 };
+const LIFT = { archive: 2.6, bills: 6, tech: 4.5, hawker: 3, newspaper: 2.2, trade: 1.8, banker: 1.8, shopkeeper: 1.5, post: 1.8, courier: 1.6, jobs: 1.7, rescue: 1.4, health: 1.4, travel: 1.5 };
 export function play(ctx, out, name, t) { const g = ctx.createGain(); g.gain.value = LIFT[name] ?? 1; g.connect(out); CUES[name](ctx, g, t); }
 export const LOUD = 3;
+
+/** The tiny bell: pure, high and soft, with a slow bloom and a long fade. */
+const TINY = [1318.5, 1568, 2093, 1568, 1318.5];
+export function tinyBell(ctx, out, i, t) {
+  const f = TINY[i % TINY.length], soft = i > 2 ? .5 : 1;
+  for (const [m, v, d] of [[1, 1, 1.5], [2.005, .16, .8], [2.76, .07, .45], [.5, .12, 1.1]]) tone(ctx, out, t, { f: f * m, vol: .058 * v * soft, attack: .009, fade: d });
+}
 
 // An original tune: [note, length in eighths]. Two verses and an answer, in D dorian.
 const VERSE = [['D4', 2], ['F4', 1], ['G4', 2], ['A4', 1], ['C5', 2], ['B4', 1], ['A4', 3], ['G4', 2], ['E4', 1], ['F4', 2], ['G4', 1], ['E4', 2], ['C4', 1], ['D4', 3]];
@@ -99,6 +104,7 @@ export class Sound {
     const now = performance.now(); if (now - (this.last[name] ?? -1e9) < 120) return; this.last[name] = now;
     play(this.ctx, this.fx, name, this.ctx.currentTime + .02);
   }
+  ring(i) { if (this.on && this.ctx) tinyBell(this.ctx, this.fx, i, this.ctx.currentTime + .01); }
   play() {
     this.playing = true; let next = this.ctx.currentTime + .1, i = 0;
     const more = () => { if (!this.music) { this.playing = false; return; } if (this.ctx.state === 'running' && next < this.ctx.currentTime + 1.5) { next = Math.max(next, this.ctx.currentTime + .05); next += verse(this.ctx, this.tune, next, i++ % 4 > 1); if (i % 4 === 0) next += BEAT * 3; } setTimeout(more, 400); };

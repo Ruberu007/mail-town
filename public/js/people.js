@@ -280,11 +280,34 @@ export function setFollowers(root, visitor) {
   u.followers = g; root.add(g);
 }
 
-export function makeCharacter(visitor) {
-  const figure = dress(visitor), u = figure.userData;
+/** Empties the hands and gives them a tiny bell to hold together. */
+function takeBell(figure) {
+  const u = figure.userData;
+  for (const arm of [u.armL, u.armR]) { arm.children.slice(2).forEach(c => arm.remove(c)); arm.userData.fixed = true; }
+  // Books, globes and baskets held in front stay at home.
+  for (const thing of [...u.body.children]) if (thing.position.z > .45) u.body.remove(thing);
+  for (const leg of [u.legL, u.legR]) leg.rotation.x = 0;
+  u.drip = null;
+  const bell = group(cyl(.035, .035, .2, '#6b4326', [0, 0, 0], 8), cyl(.06, .13, .1, GOLD, [0, -.15, 0], 18), cyl(.13, .2, .17, GOLD, [0, -.28, 0], 18), cyl(.225, .225, .035, '#f3d27a', [0, -.37, 0], 18), ball(.05, '#6b4326', [0, -.41, 0]));
+  bell.position.set(0, 1.5, .5); u.body.add(bell); u.bell = bell;
+  const down = new THREE.Vector3(0, -1, 0), to = new THREE.Vector3();
+  // Both hands stay on the handle while it swings.
+  u.shake = a => {
+    bell.rotation.z = a; bell.position.x = a * .1;
+    for (const [arm, side] of [[u.armL, -1], [u.armR, 1]]) arm.quaternion.setFromUnitVectors(down, to.set(bell.position.x + side * .07, 1.5, .5).sub(arm.position).normalize());
+  };
+  return figure;
+}
+
+export function makeCharacter(visitor, { bell = false } = {}) {
+  let figure = dress(visitor);
+  if (bell && figure.userData.vehicle) { figure = figure.children[0]; figure.position.set(0, 0, 0); figure.removeFromParent(); } // the coachman comes on foot
+  if (bell) takeBell(figure);
+  const u = figure.userData;
   for (const part of [u.armL, u.armR, u.legL, u.legR, u.head, ...(u.wheels ?? [])]) bake(part, u.drip ? [u.drip, u.drip.parent] : []);
   if (u.drip) bake(u.drip.parent, [u.drip]);
-  bake(u.body, [u.armL, u.armR, u.head]);
+  bake(u.body, [u.armL, u.armR, u.head, ...(u.bell ? [u.bell] : [])]);
+  if (u.bell) { bake(u.bell); u.shake(0); }
   if (u.vehicle) bake(u.wheels[0].parent, u.wheels);
   const root = new THREE.Group();
   root.add(figure);

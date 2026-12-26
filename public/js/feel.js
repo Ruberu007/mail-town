@@ -29,10 +29,10 @@ export class Feel {
     if (!('Notification' in globalThis)) return null;
     return { state: async () => ({ granted: 'granted', denied: 'denied' })[Notification.permission] ?? 'prompt', ask: async () => (await Notification.requestPermission()) === 'granted' ? 'granted' : 'denied', show: async body => { const n = new Notification('Mail Town', { body, icon: '/icon.svg', tag: 'mail-town' }); n.onclick = () => { focus(); n.close(); }; }, badge: async () => {} };
   }
-  async arrived(mails, waiting) {
+  async arrived(mails, waiting, call) {
     const heard = mails.filter(m => wants(this.level, m));
     if (!heard.length) return;
-    const text = noticeText(heard); this.sound.cue(heard.some(m => m.urgent) ? 'urgent' : 'mail'); toast(text);
+    const text = noticeText(heard); call(heard.find(m => m.urgent) ?? heard[0], text);
     try { const o = await this.outside(); if (o && await o.state() === 'granted') { await o.show(text); await o.badge(waiting); } } catch (e) { console.warn(e); }
   }
   async badge(n) { try { (await this.outside())?.badge(n); } catch { /* only a decoration */ } }
@@ -45,7 +45,7 @@ export class Feel {
   }
   stop() { clearTimeout(this.timer); }
 
-  async dialog() {
+  async dialog(sample) {
     const s = this.sound, d = $('dialog'), check = (id, label, note, on, act) => { const b = el('input', { type: 'checkbox', id, checked: on, onchange: () => { act(b.checked); this.save(); } }); return el('label', { className: 'set' }, b, el('div', {}, el('b', { textContent: label }), el('span', { textContent: note }))); };
     const volume = el('input', { type: 'range', id: 'volume', min: 0, max: 1, step: .05, value: s.volume, oninput: () => s.set({ volume: Number(volume.value) }), onchange: () => { this.save(); s.cue('open'); } });
     const note = el('p', { className: 'fine' }), level = el('select', { id: 'level', onchange: async () => { this.level = level.value; this.save(); await tell(true); } }, el('option', { value: 'important', textContent: 'Urgent letters and people' }), el('option', { value: 'all', textContent: 'Every new letter' }), el('option', { value: 'off', textContent: 'Nothing' }));
@@ -55,15 +55,15 @@ export class Feel {
       const o = await this.outside().catch(() => null); let state = o ? await o.state().catch(() => 'unavailable') : 'unavailable';
       if (ask && state === 'prompt' && this.level !== 'off') state = await o.ask().catch(() => 'denied');
       allow.hidden = state !== 'prompt' || this.level === 'off';
-      note.textContent = this.level === 'off' ? 'New visitors still walk in quietly.' : state === 'granted' ? 'You also get a notice from your computer while the town is open, even behind other windows.' : state === 'denied' ? 'Notices from your computer are blocked in its settings. The town still tells you here.' : state === 'prompt' ? 'The town tells you here. It can also use your computer’s notices.' : 'The town tells you here while it is open. For notices from your computer, use Install as app in the Claude desktop app.';
+      note.textContent = this.level === 'off' ? 'New visitors still join the queue, without a bell.' : state === 'granted' ? 'You also get a notice from your computer while the town is open, even behind other windows.' : state === 'denied' ? 'Notices from your computer are blocked in its settings. The town still tells you here.' : state === 'prompt' ? 'The town tells you here. It can also use your computer’s notices.' : 'The town tells you here while it is open. For notices from your computer, use Install as app in the Claude desktop app.';
     };
     fill(d, el('h2', { id: 'dialog-title', textContent: 'Sounds and notices' }),
-      check('fx', 'Town sounds', 'Bells, horns, hooves and paper. Press M to mute.', s.on, on => { s.set({ on }); s.cue('open'); }),
+      check('fx', 'Town sounds', 'Bells, hooves, strings and paper. Press M to mute.', s.on, on => { s.set({ on }); s.cue('open'); }),
       check('tune', 'Lute music', 'A soft tune while you visit.', s.music, music => s.set({ music })),
       el('label', { className: 'job' }, el('b', { textContent: 'Volume' }), volume),
       el('label', { className: 'job' }, el('b', { textContent: 'Tell me about' }), level), note,
-      el('p', { className: 'fine', textContent: 'The town looks for new mail every 3 minutes while it is open. Notices show who wrote, never what.' }),
-      el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Done', onclick: () => d.close() }), el('button', { textContent: 'Hear a sample', onclick: () => { const on = s.on; s.on = true; s.cue('mail'); s.on = on; } }), allow));
+      el('p', { className: 'fine', textContent: 'The town looks for new mail every 3 minutes while it is open. The sender walks in and rings a tiny bell. Notices show who wrote, never what.' }),
+      el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Done', onclick: () => d.close() }), el('button', { textContent: 'See a sample', onclick: () => { d.close(); sample(); } }), allow));
     d.showModal(); await tell(false);
   }
 }
