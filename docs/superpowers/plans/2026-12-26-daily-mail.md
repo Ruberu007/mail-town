@@ -21,10 +21,10 @@
 5. No mail today, and more than 100 letters: both stated plainly.
 
 ## Tasks
-- [ ] 1. `shared/classify.js`: `classify(mail, config) -> {role, urgent, secret}`, `maskCodes(text)`, `cleanText(text)`; tests in `test/classify.test.js`
-- [ ] 2. `shared/visitors.js`: `groupVisitors(mails, keptIds) -> Visitor[]` (urgent first, then newest), `sumReceipts(mails)`; tests
-- [ ] 3. `src/gmail.js`: `toMail(message, account)`, `GmailClient{listDaily, archive, restore, receiptsThisMonth}`; tests with a fake fetch
-- [ ] 4. `src/oauth.js`: loopback sign-in with PKCE and state, refresh, read-only first then modify; tests
-- [ ] 5. `src/server.js` + `src/demo.js`: API and static files, demo mode; tests over real HTTP
-- [ ] 6. `public/`: town, characters, panel, keyboard, undo; checked in a real browser, desktop and phone
-- [ ] 7. README, full test run, review
+- [x] 1. `shared/classify.js`: `classify(mail, config) -> {role, urgent, secret}`, `maskCodes(text)`, `cleanText(text)`; tests in `test/classify.test.js`
+- [x] 2. `shared/visitors.js`: `groupVisitors(mails, keptIds) -> Visitor[]` (urgent first, then newest), `sumReceipts(mails)`; tests
+- [x] 3. `src/gmail.js`: `toMail(message, account)`, `GmailClient{listDaily, archive, restore, receiptsThisMonth}`; tests with a fake fetch
+- [x] 4. `src/oauth.js`: loopback sign-in with PKCE and state, refresh, read-only first then modify; tests
+- [x] 5. `src/server.js` + `src/demo.js`: API and static files, demo mode; tests over real HTTP
+- [x] 6. `public/`: town, characters, panel, keyboard, undo; checked in a real browser, desktop and phone
+- [x] 7. README, full test run, self-review

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mail Town</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/js/main.js"></script>
+</head>
+<body>
+<aside id="queue" aria-label="Waiting visitors">
+  <header>
+    <h1>Mail Town</h1>
+    <p id="account"></p>
+    <div id="days" role="group" aria-label="How far back">
+      <button data-days="1">Today</button><button data-days="3">3 days</button><button data-days="7">Week</button>
+    </div>
+  </header>
+  <h2 id="waiting" aria-live="polite">Opening the gate…</h2>
+  <ul id="list"></ul>
+  <footer>
+    <p id="growth"></p>
+    <progress id="bar" max="5" value="0" aria-label="Letters until the next gift"></progress>
+    <div class="row"><button id="connect" class="main"></button><button id="undo" disabled>Undo <kbd>Z</kbd></button></div>
+  </footer>
+</aside>
+<main>
+  <canvas id="scene" aria-label="The town. Use the waiting list to reach every visitor with a keyboard."></canvas>
+  <div id="labels"></div>
+  <section id="talk" hidden aria-live="polite"></section>
+  <div id="toast" role="status" hidden></div>
+</main>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+</body>
+</html>
