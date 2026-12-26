@@ -55,7 +55,7 @@ export class ConnectorGmail {
     const m = all.find(x => !x.labelIds?.includes('SENT')) ?? all[0];
     if (!m || !thread.id) return null;
     const email = String(m.sender ?? ''), url = String(thread.viewUrl ?? m.viewUrl ?? '');
-    try { this.account ??= new URL(url).searchParams.get('authuser'); } catch { /* no address to show */ }
+    try { this.account = new URL(url).searchParams.get('authuser') || this.account; } catch { /* no address to show */ }
     const mail = {
       id: thread.id, threadId: thread.id,
       from: { name: cleanText(m.addressDisplayNames?.find(n => n.emailAddress?.toLowerCase() === email.toLowerCase())?.displayName ?? ''), email },

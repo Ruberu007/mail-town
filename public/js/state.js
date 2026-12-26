@@ -58,7 +58,8 @@ export class TownState {
   async refresh(days) {
     await this.queue;
     const mails = this.mails, got = await this.api.mail(days);
-    if (mails !== this.mails || got.account !== this.account) return [];
+    if (mails !== this.mails) return [];
+    if (got.account !== this.account) { this.switched = true; return []; } // Claude now shows another Gmail
     const here = new Map(mails.map(m => [m.id, m])), news = [];
     for (const m of got.mails) {
       const old = here.get(m.id);

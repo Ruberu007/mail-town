@@ -9,15 +9,17 @@ import { ConnectorGmail } from '../src/connector.js';
 // ---- your own Gmail, through your connection in Claude ----
 const kept = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* not kept */ } } };
 let gmail = null, live = {};
-const undoStore = { load: async () => { try { const s = JSON.parse(kept.get('mail-town:undo')); return Array.isArray(s) ? s : []; } catch { return []; } }, save: async s => kept.set('mail-town:undo', JSON.stringify(s)) };
+/** Undo steps belong to one account. */
+const undoStore = account => { const key = `mail-town:undo:${account}`; return { load: async () => { try { const s = JSON.parse(kept.get(key)); return Array.isArray(s) ? s : []; } catch { return []; } }, save: async s => kept.set(key, s.length ? JSON.stringify(s) : null) }; };
 const ids = b => (Array.isArray(b?.ids) ? b.ids : []);
 globalThis.mailTownHost = {
   remembered: kept.get('mail-town:mine') === 'yes',
   async connect() {
     const mcp = await globalThis.claude?.use('mcp').catch(() => null);
     if (!mcp) throw new Error('This page can only reach Gmail while it is open in Claude and you are signed in. Open it from your Claude account and try again.');
-    const g = new ConnectorGmail({ mcp }), b = new PagedBacklog({ gmail: { page: t => g.page(t), archive: i => g.archive(i), restore: i => g.restore(i) }, store: undoStore });
+    const g = new ConnectorGmail({ mcp });
     let first = await g.listDaily(1); // asks for permission, and is the first look at the mail
+    const b = new PagedBacklog({ gmail: { page: t => g.page(t), archive: i => g.archive(i), restore: i => g.restore(i) }, store: undoStore(first.account) });
     live = {
       ...backlogRoutes(b),
       'GET /api/mail': async q => { const d = Number(q.get('days')) || 1, got = d === 1 && first ? first : await g.listDaily(d); first = null; return { demo: false, ...got }; },
@@ -26,7 +28,7 @@ globalThis.mailTownHost = {
       'GET /api/reveal': async q => ({ text: g.reveal(q.get('id')) }),
       'GET /api/receipts': async () => sumReceipts(await g.receiptsThisMonth()),
       'GET /api/spam': async () => ({ letters: [], unavailable: true }),
-      'POST /api/disconnect': async () => { kept.set('mail-town:mine', null); await b.forget(); live = {}; return { ok: true }; },
+      'POST /api/disconnect': async () => { kept.set('mail-town:mine', null); live = {}; return { ok: true }; },
     };
     kept.set('mail-town:mine', 'yes');
   },

@@ -156,9 +156,22 @@ async function reveal(mail, target) {
 
 // ---- dialogs ----
 const askArchiving = () => ask('Let Mail Town move letters?', ['Mail Town can only read your mail right now. Google will ask you to let it make changes too.', 'Google’s wording is broad, but Mail Town only moves letters: out of the inbox, back in, or out of spam. It has no delete.'], 'Continue to Google', () => { location.href = '/auth/start?write=1'; });
+const CONNECTORS = 'https://claude.ai/customize/connectors';
+/** Claude decides which Gmail this page sees, so the change is made there. */
+function changeAccount() {
+  if (!host) return connect();
+  const d = $('dialog'), step = (n, ...kids) => el('li', {}, ...kids);
+  fill(d, el('h2', { id: 'dialog-title', textContent: 'Change Gmail account' }), el('p', { textContent: `Open now: ${state.account}` }),
+    el('p', { textContent: 'Claude keeps your Gmail sign-in, so the account is changed there:' }),
+    el('ol', { className: 'howto' }, step(1, link('Open Claude’s connectors', null, CONNECTORS), ' and choose Gmail.'), step(2, 'Choose ', el('b', { textContent: 'Add another account' }), ', or disconnect Gmail and connect it with the other account.'), step(3, 'Come back here and press the button below. If Claude asks which Gmail to use, pick the one you want.')),
+    el('p', { className: 'fine', textContent: 'Each account has its own town: buildings, kept letters and undo are never mixed.' }),
+    el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Open the other Gmail', onclick: async () => { d.close(); const before = state.account; await openMine(); if (!demo) toast(state.account === before ? `Claude still shows ${before}` : `Now open: ${state.account}`, state.account === before); } }), el('button', { textContent: 'Cancel', onclick: () => d.close() })));
+  d.showModal();
+}
 /** Inside Claude there is nothing to set up: one press, and Claude asks for permission. */
 async function openMine() {
   if (busy) return;
+  herald.leave();
   busy = true; draw(); $('waiting').textContent = 'Asking Claude for your Gmail…';
   try { await host.connect(); } catch (e) { busy = false; draw(); return ask('Your Gmail did not open', [e.message, e.detail ? `If it keeps happening, pass on this code: ${e.detail}` : ''].filter(Boolean), 'Try again', openMine); }
   busy = false; status.connected = status.canArchive = true;
@@ -176,6 +189,7 @@ function connect() {
 // ---- drawing ----
 function draw() {
   $('account').textContent = demo ? 'Demo letters. None of this is real mail.' : state.account ?? 'Not connected';
+  $('change').hidden = demo || !host;
   $('modes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
   if (mode === 'backlog') return backlog.draw();
   const all = ordered(), letters = all.reduce((n, v) => n + v.mails.length, 0);
@@ -268,6 +282,7 @@ async function checkNow() {
 async function lookForMail() {
   if (busy || demo) return 0;
   const mine = state, news = await mine.refresh(days);
+  if (mine.switched && mine === state && host) { await openMine(); toast(`Now open: ${state.account}`); return 0; }
   if (mine !== state || !news.length) return 0;
   announce(false); feel.arrived(news, state.visitors.length, callFor);
   return news.length;
@@ -280,6 +295,10 @@ $('nearer').onclick = () => stage?.zoom(.75); $('farther').onclick = () => stage
 $('whole').onclick = () => { if (mode === 'backlog') { backlog.selected = backlog.crowd = null; backlog.draw(); } else { selected = place = null; draw(); } stage?.whole(); };
 $('buildings').onclick = () => buildingsDialog(state, { work: job => { state.work(job); state.fresh = []; moved(); }, remove: removeBuilding, back: role => { state.bringBack(role); state.fresh = []; if (role === 'stranger') investigate(); if (mode === 'backlog') backlog.refresh(); draw(); } });
 $('box').onchange = () => { state.box = $('box').value || null; selected = place = null; draw(); };
+$('change').onclick = changeAccount;
+// Someone back from another tab may have changed the account there, or have mail waiting.
+let looked = 0;
+addEventListener('visibilitychange', () => { if (document.hidden || demo || busy || $('dialog').open || Date.now() - looked < 20_000) return; looked = Date.now(); lookForMail().catch(e => console.warn(e)); });
 $('sound').onclick = () => feel.dialog(sample, demo ? null : checkNow);
 $('undo').onclick = () => (mode === 'backlog' ? backlog.undo() : undo());
 $('connect').onclick = () => (mode === 'backlog' ? backlog.scan(!['stopped', 'paused'].includes(backlog.data.phase)) : connect());

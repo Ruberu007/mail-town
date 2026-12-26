@@ -111,3 +111,7 @@ test('mailboxes: choose one, and colleagues are work without being told', async 
   s.box = 'me@firm.co'; assert.equal(s.visitors.length, 2);
   s.move(s.keyOf(s.mails[0]), 'friend'); assert.equal(s.mails[0].role, 'friend');
 });
+test('another account is noticed, and its mail is never mixed in', async () => {
+  let account = 'one'; const { s } = make({ mail: async () => ({ account, mails: [m(account)] }) }); await s.load();
+  account = 'two'; assert.deepEqual(await s.refresh(), []); assert.equal(s.switched, true); assert.deepEqual(ids(s), ['one']);
+});

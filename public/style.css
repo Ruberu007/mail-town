@@ -16,11 +16,12 @@ kbd { font: inherit; font-size: .75em; opacity: .7; margin-left: .25em; }
 #queue { background: var(--paper); display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
 #queue header { padding: 1.1rem 1.1rem .6rem; }
 h1 { margin: 0; font: 600 2.2rem/1 Garamond, Georgia, serif; color: var(--red); }
-#account { margin: .35rem 0 .8rem; color: var(--soft); font-size: .875rem; overflow-wrap: anywhere; }
+#who { margin: .35rem 0 .8rem; color: var(--soft); font-size: .875rem; overflow-wrap: anywhere; }
 .switch { display: flex; } #modes { margin-bottom: .5rem; }
 .switch button { white-space: nowrap; flex: 1; border-radius: 0; margin-left: -1px; padding: .35rem .4rem; font-size: .875rem; }
 .switch button:first-child { border-radius: .5rem 0 0 .5rem; margin: 0; } .switch button:last-child { border-radius: 0 .5rem .5rem 0; }
 .switch [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
+#change { min-height: 0; padding: 0 .3rem; font-size: .875rem; } .howto { margin: 0 0 .8rem; padding-left: 1.2rem; } .howto li { margin: .5rem 0; }
 #box { margin: .5rem 0 0; min-height: 2.2rem; font-size: .875rem; }
 h2 { margin: .5rem 1.1rem; font-size: 1rem; font-weight: 700; }
 #list { list-style: none; margin: 0; padding: 0 .5rem; overflow-y: auto; flex: 1; min-height: 0; }
@@ -93,7 +94,7 @@ dialog::backdrop { background: rgb(43 33 28 / .5); } dialog h2 { margin: 0 0 .6r
   body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   #queue { min-width: 0; border: 0; border-bottom: 1px solid var(--line); }
   #queue header { display: grid; grid-template-columns: 1fr auto; gap: .2rem .8rem; align-items: center; padding: .7rem .8rem .3rem; }
-  h1 { font-size: 1.7rem; } #account { margin: 0; grid-row: 3; grid-column: 1 / -1; font-size: .8125rem; } .switch button { padding: .45rem .6rem; }
+  h1 { font-size: 1.7rem; } #who { margin: 0; grid-row: 3; grid-column: 1 / -1; font-size: .8125rem; } .switch button { padding: .45rem .6rem; }
   #list .head { display: none; } .frame { width: 5rem; height: 5rem; padding: .4rem; margin-right: .8rem; } #whole { font-size: .875rem; } #zoom { top: auto; bottom: .7rem; right: .7rem; } #nearer, #farther { display: none; }
   #toast { max-width: calc(100% - 2rem); }
   #modes { margin: 0; } #days, #box { grid-column: 1 / -1; } #box { margin: 0; } #talk .samples li:nth-child(n+3) { display: none; }

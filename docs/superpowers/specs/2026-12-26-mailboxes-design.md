@@ -8,3 +8,10 @@
 - **Bell behind other windows:** browsers pause drawing in hidden pages, so the bell then rings by the audio clock at
   once and the ringer walks in, silently, when the reader is back.
 - **Check for mail now** in the Sound list, to try it without waiting.
+
+## Changing the Gmail account
+
+- Claude decides which Gmail a page sees, and a page cannot name one. So **Change** beside the address leads to Claude's
+  connector page, says what to do there, and reopens the mail when the reader comes back.
+- The town notices a different account by itself: when its window is looked at again, and at every mail check. It then
+  opens that account with its own buildings, kept letters and undo steps. Nothing is mixed between accounts.
