@@ -4,11 +4,13 @@ import { TownState } from './state.js';
 import { Stage } from './stage.js';
 import { PLACES, ORDER } from './places.js';
 import { buildingsDialog, moveDialog } from './settings.js';
+import { Feel } from './feel.js';
 import { drawAlley, clues, rescueWithCare } from './detective.js';
 import { LETTERS_PER_ORNAMENT, ornamentName } from './town.js';
 
 // Set when the town runs inside Claude and uses the Gmail connection there.
 const host = globalThis.mailTownHost ?? null;
+const feel = new Feel(host);
 let failed = false, demo = false, status = {}, stage = null, state, busy = false;
 let spamStatus = 'none', selected = null, letterIndex = 0, place = null, days = 1;
 
@@ -37,7 +39,7 @@ function trouble(e) {
 }
 
 let mode = 'daily';
-const backlog = new BacklogView({ request, trouble, stopVisiting, stage: () => stage, account: () => state.account, isDemo: () => demo, town: () => state, wrong: (key, name) => moveDialog(state, key, name, () => moved()), may: () => demo || status.canArchive || (askArchiving(), false) });
+const backlog = new BacklogView({ request, trouble, stopVisiting, stage: () => stage, account: () => state.account, isDemo: () => demo, sound: name => feel.sound.cue(name), town: () => state, wrong: (key, name) => moveDialog(state, key, name, () => moved()), may: () => demo || status.canArchive || (askArchiving(), false) });
 function setMode(to) {
   if (mode === to) return;
   mode = to; selected = place = null; $('talk').hidden = true;
@@ -79,7 +81,7 @@ function announce(first) {
   const names = state.fresh.map(r => PLACES[r].place); state.fresh = [];
   if (!names.length) return;
   if (first) toast(`${plural(state.built.length, 'building')} for the mail you get. Change them under Buildings.`);
-  else toast(`New in town: ${names.join(', ')}`);
+  else { feel.sound.cue('build'); toast(`New in town: ${names.join(', ')}`); }
 }
 function moved() { selected = place = null; if (mode === 'backlog') backlog.refresh(); draw(); }
 function removeBuilding(role) {
@@ -89,7 +91,7 @@ function removeBuilding(role) {
 
 function rescue(mail) {
   if (!demo && !status.canArchive) return askArchiving();
-  const home = PLACES[mail.guise.role].place;
+  feel.sound.cue('rescue'); const home = PLACES[mail.guise.role].place;
   toast(`Rescued. It is in your inbox, and in town at: ${home}`);
   if (visitor()) handle([mail], ids => state.rescue(ids), null).catch(trouble); else state.rescue([mail.id]).catch(trouble);
 }
@@ -99,6 +101,7 @@ const visitor = () => state.visitors.find(v => v.key === selected);
 // ---- actions ----
 function choose(key, focus = false) {
   selected = key; letterIndex = 0; place = null;
+  const v = visitor(); if (v) feel.sound.cue(v.guise ?? v.role);
   draw();
   if (focus) $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
@@ -112,17 +115,19 @@ function step(by) {
 function handle(mails, act, exit) {
   const before = ordered(), at = before.findIndex(v => v.key === selected);
   stage?.sendTo(selected, exit);
-  const done = act(mails.map(m => m.id));
+  const grown = Math.floor(state.cleared / LETTERS_PER_ORNAMENT), done = act(mails.map(m => m.id));
   const after = ordered();
+  if (!after.length) feel.sound.cue('clear'); else if (Math.floor(state.cleared / LETTERS_PER_ORNAMENT) > grown && ornamentName(grown)) feel.sound.cue('grow');
+  feel.badge(after.length);
   if (!after.some(v => v.key === selected)) { selected = after[Math.min(Math.max(at, 0), after.length - 1)]?.key ?? null; letterIndex = 0; }
   draw();
   $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   return done;
 }
-const keep = mails => { handle(mails, ids => state.keep(ids), mails[0].role); toast(mails[0].role === 'stranger' ? 'Left in spam' : `Kept at the ${PLACES[mails[0].role].place}`); };
+const keep = mails => { feel.sound.cue('keep'); handle(mails, ids => state.keep(ids), mails[0].role); toast(mails[0].role === 'stranger' ? 'Left in spam' : `Kept at the ${PLACES[mails[0].role].place}`); };
 function archive(mails) {
   if (!demo && !status.canArchive) return askArchiving();
-  toast(`${plural(mails.length, 'letter')} archived`);
+  feel.sound.cue('archive'); toast(`${plural(mails.length, 'letter')} archived`);
   handle(mails, ids => state.archive(ids), null).catch(trouble);
 }
 function archiveAll(v) {
@@ -131,6 +136,7 @@ function archiveAll(v) {
 }
 async function undo() {
   if (!state.canUndo) return;
+  feel.sound.cue('undo');
   try { const s = await state.undo(); if (s) toast(`${plural(s.ids.length, 'letter')} back in line`); } catch (e) { trouble(e); }
 }
 function open(mail) {
@@ -240,6 +246,13 @@ async function start(useDemo) {
   busy = false; announce(true); investigate();
   stage?.town.setGrowth(state.cleared, true);
   draw();
+  if (demo) feel.stop(); else feel.watch(lookForMail);
+}
+async function lookForMail() {
+  if (busy || demo) return;
+  const mine = state, news = await mine.refresh(days);
+  if (mine !== state || !news.length) return;
+  announce(false); feel.arrived(news, state.visitors.length);
 }
 
 try { stage = new Stage({ canvas: $('scene'), labels: $('labels'), onPick: v => (mode === 'backlog' ? backlog.choose(v.pick, true) : choose(v.key, true)), onPlace: role => { if (mode === 'backlog') return backlog.filter(role); place = role; selected = null; draw(); } }); }
@@ -248,6 +261,7 @@ catch (e) { console.error(e); toast('This browser cannot draw the town, but the 
 $('nearer').onclick = () => stage?.zoom(.75); $('farther').onclick = () => stage?.zoom(1.33);
 $('whole').onclick = () => { if (mode === 'backlog') { backlog.selected = backlog.crowd = null; backlog.draw(); } else { selected = place = null; draw(); } stage?.whole(); };
 $('buildings').onclick = () => buildingsDialog(state, { work: job => { state.work(job); state.fresh = []; moved(); }, remove: removeBuilding, back: role => { state.bringBack(role); state.fresh = []; if (role === 'stranger') investigate(); if (mode === 'backlog') backlog.refresh(); draw(); } });
+$('sound').onclick = () => feel.dialog();
 $('undo').onclick = () => (mode === 'backlog' ? backlog.undo() : undo());
 $('connect').onclick = () => (mode === 'backlog' ? backlog.scan(!['stopped', 'paused'].includes(backlog.data.phase)) : connect());
 $('modes').onclick = e => { if (e.target.dataset.mode && !busy) setMode(e.target.dataset.mode); };
@@ -260,6 +274,7 @@ $('days').onclick = async e => {
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || busy || $('dialog').open) return;
   const v = visitor(), mail = v?.mails[letterIndex], key = e.key.toLowerCase();
+  if (key === 'm') return feel.mute();
   const act = mode === 'backlog' ? backlog.key(key) : { z: undo, n: () => step(1), p: () => step(-1), arrowdown: () => step(1), arrowup: () => step(-1), escape: () => { selected = place = null; draw(); }, ...(mail && { ...(v.role === 'stranger' ? { r: () => rescue(mail) } : { a: () => archive([mail]) }), k: () => keep([mail]), o: () => open(mail) }) }[key];
   if (act) { e.preventDefault(); act(); }
 });

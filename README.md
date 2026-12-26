@@ -48,6 +48,12 @@ start clearing while it runs.
 - **A flower garland** means everything there is done.
 - Click a building or a visitor to fly there. Scroll or pinch to zoom, drag to move, **Whole town** to go back.
 
+## Sounds and notices
+
+Press **Sound** for town sounds, lute music, volume and what to be told about. **M** mutes. The town looks for new mail
+every 3 minutes while it is open. Notices name the sender, never the subject, and codes and spam never cause one.
+Nothing can arrive while the town is closed. All sounds and the tune are made by the app (`public/js/sound.js`).
+
 ## The spam detective
 
 He keeps watch at the **Dark alley** and checks spam from the last 30 days: is the address verified, have you written

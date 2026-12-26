@@ -10,8 +10,8 @@ const EMPTY = { phase: 'idle', total: 0, sorted: 0, left: 0, crowds: [], canUndo
 
 /** Backlog mode: crowds by sender, cleared many letters at a time. */
 export class BacklogView {
-  constructor({ request, trouble, may, stage, account, isDemo, stopVisiting, town, wrong }) {
-    Object.assign(this, { request, trouble, may, stage, account, isDemo, stopVisiting, town, wrong, data: EMPTY, selected: null, place: null, crowd: null, days: 7, limit: PAGE, active: false, busy: false });
+  constructor({ request, trouble, may, stage, account, isDemo, stopVisiting, town, wrong, sound }) {
+    Object.assign(this, { request, trouble, may, stage, account, isDemo, stopVisiting, town, wrong, sound, data: EMPTY, selected: null, place: null, crowd: null, days: 7, limit: PAGE, active: false, busy: false });
   }
   get crowds() { return this.data.crowds.filter(c => !this.town().hidden.has(c.role)); }
   get visible() { return this.place ? this.crowds.filter(c => c.role === this.place) : this.crowds; }
@@ -46,7 +46,7 @@ export class BacklogView {
   }
 
   async choose(key, focus) {
-    this.selected = key; this.crowd = null; this.draw();
+    this.selected = key; this.crowd = null; this.draw(); this.sound(this.data.crowds.find(c => c.key === key)?.role);
     if (focus) $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     try {
       const crowd = await this.request('/api/backlog/crowd?key=' + encodeURIComponent(key));
@@ -74,7 +74,7 @@ export class BacklogView {
     ask(`Archive ${plural(count, 'letter')} from ${c.name}?`, [`${AGE_NAMES[days]}. They leave your inbox but stay in Gmail under All Mail. You can undo this.`], `Archive ${plural(count, 'letter')}`, () => this.run(async () => {
       const at = this.visible.findIndex(v => v.key === c.key);
       const got = await this.request('/api/backlog/archive', { key: c.key, days });
-      toast(`${plural(got.count, 'letter')} from ${got.name} archived`);
+      this.sound('archive'); toast(`${plural(got.count, 'letter')} from ${got.name} archived`);
       this.data = this.own(got.backlog);
       const next = this.visible.some(v => v.key === c.key) ? this.visible[at + 1] : this.visible[at];
       if (next) this.choose(next.key, true); else this.close();
@@ -82,7 +82,7 @@ export class BacklogView {
   }
   undo() {
     if (!this.data.canUndo || this.busy) return;
-    return this.run(async () => { const got = await this.request('/api/backlog/undo', {}); toast(`${plural(got.count, 'letter')} from ${got.name} are back`); this.data = this.own(got.backlog); this.crowd = null; if (this.selected) this.choose(this.selected); });
+    return this.run(async () => { const got = await this.request('/api/backlog/undo', {}); this.sound('undo'); toast(`${plural(got.count, 'letter')} from ${got.name} are back`); this.data = this.own(got.backlog); this.crowd = null; if (this.selected) this.choose(this.selected); });
   }
   async run(job) {
     this.busy = true; this.draw();

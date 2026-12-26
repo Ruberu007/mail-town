@@ -65,11 +65,12 @@ main { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 #zoom { position: absolute; top: 1rem; right: 1rem; display: flex; gap: .35rem; z-index: 4; } #zoom button { background: var(--paper); padding: .4rem .75rem; }
 #list .head { padding: .7rem .6rem .1rem; font: 600 1.05rem/1.2 Garamond, Georgia, serif; color: var(--red); } #list .head:first-child { padding-top: .1rem; }
 
-#toast { position: absolute; top: 1rem; left: 50%; translate: -50% 0; max-width: calc(100% - 2rem); background: var(--ink); color: #fff; padding: .6rem 1rem; border-radius: .6rem; z-index: 6; }
+#toast { position: absolute; top: 1rem; left: 1rem; max-width: min(30rem, calc(100% - 28rem)); background: var(--ink); color: #fff; padding: .6rem 1rem; border-radius: .6rem; z-index: 6; }
 #toast.bad { background: var(--red); }
 dialog { border: 0; border-radius: .9rem; background: var(--paper); color: inherit; padding: 1.5rem; width: min(32rem, calc(100vw - 2rem)); }
 dialog { max-height: 86dvh; overflow-y: auto; } dialog h3 { margin: 1rem 0 .2rem; font: 600 1.25rem/1.2 Garamond, Georgia, serif; color: var(--red); }
 .places { list-style: none; margin: 0; padding: 0; } .places li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-top: 1px solid var(--line); } .places span { display: block; font-size: .875rem; color: var(--soft); } .places i { font-style: normal; font-weight: 700; font-size: .8125rem; margin-left: .45rem; padding: 0 .35rem; border-radius: .25rem; background: var(--sun); } .places button { flex: none; padding: .35rem .7rem; }
+.set { display: flex; gap: .7rem; align-items: flex-start; padding: .55rem 0; cursor: pointer; } .set input { width: 1.3rem; height: 1.3rem; margin: .1rem 0 0; flex: none; accent-color: var(--red); } .set b, .set span { display: block; } .set span { font-size: .875rem; color: var(--soft); } input[type=range] { width: 100%; min-height: 2.2rem; accent-color: var(--red); }
 .job { display: block; margin: .4rem 0 0; } .job b, .job span { display: block; } .job span { font-size: .875rem; color: var(--soft); } select { font: inherit; color: var(--ink); width: 100%; min-height: 2.75rem; margin: .3rem 0; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: #fff; }
 .clues { list-style: none; margin: .5rem 0 0 !important; padding: 0; clear: both; } #talk .clues li { display: flex; gap: .5rem; border: 0; padding: .1rem 0; font-size: .9375rem; } .clues li > span { flex: none; width: 1.3rem; font-weight: 800; text-align: center; } .clues .good > span { color: #35702f; } .clues .bad > span { color: var(--red); } .clues .odd > span { color: #8a5a00; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .fine { font-size: .875rem; color: var(--soft); margin-top: .3rem !important; }
@@ -89,6 +90,7 @@ dialog::backdrop { background: rgb(43 33 28 / .5); } dialog h2 { margin: 0 0 .6r
   #queue header { display: grid; grid-template-columns: 1fr auto; gap: .2rem .8rem; align-items: center; padding: .7rem .8rem .3rem; }
   h1 { font-size: 1.7rem; } #account { margin: 0; grid-row: 3; grid-column: 1 / -1; font-size: .8125rem; } .switch button { padding: .45rem .6rem; }
   #list .head { display: none; } .frame { width: 5rem; height: 5rem; padding: .4rem; margin-right: .8rem; } #whole { font-size: .875rem; } #zoom { top: auto; bottom: .7rem; right: .7rem; } #nearer, #farther { display: none; }
+  #toast { max-width: calc(100% - 2rem); }
   #modes { margin: 0; } #days { grid-column: 1 / -1; } #talk .samples li:nth-child(n+3) { display: none; }
   h2 { margin: .1rem .8rem .3rem; font-size: .9375rem; }
   #list { display: flex; gap: .4rem; overflow: auto hidden; padding: 0 .8rem .5rem; flex: none; } #list li { flex: none; }

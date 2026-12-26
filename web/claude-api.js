@@ -30,6 +30,15 @@ globalThis.mailTownHost = {
     };
     kept.set('mail-town:mine', 'yes');
   },
+  /** System notices exist only in the installed desktop app. */
+  async notices() {
+    const d = await globalThis.claude?.use('desktop').catch(() => null);
+    if (!d?.notification) return null;
+    return {
+      state: () => d.permissions.state('notifications'), ask: async () => (await d.permissions.request(['notifications'])).notifications,
+      show: body => d.notification.show({ body: body.slice(0, 300) }), badge: n => d.app.dock.setBadge(n ? String(n) : ''),
+    };
+  },
   async offerInstall(button) {
     const desktop = await globalThis.claude?.use('desktop').catch(() => null);
     if (desktop?.app) return desktop.app.dock.setIcon(icon()).catch(() => {});

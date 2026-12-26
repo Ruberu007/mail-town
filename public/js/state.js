@@ -52,6 +52,24 @@ export class TownState {
   }
   keyOf(mail) { return crowdIdentity({ ...mail, role: mail.first ?? mail.role }).key; }
 
+  /** Adds what has come since. Everything the reader did stays as it is. */
+  async refresh(days) {
+    await this.queue;
+    const mails = this.mails, got = await this.api.mail(days);
+    if (mails !== this.mails || got.account !== this.account) return [];
+    const here = new Map(mails.map(m => [m.id, m])), news = [];
+    for (const m of got.mails) {
+      const old = here.get(m.id);
+      if (old && !(m.date > old.date)) continue;
+      if (old) mails.splice(mails.indexOf(old), 1); // a new reply in a conversation we know
+      this.kept.delete(m.id); this.away.delete(m.id);
+      for (const h of this.history) h.ids = h.ids.filter(i => i !== m.id); // in place: a move may still be under way
+      this.history = this.history.filter(h => h.ids.length);
+      mails.push(m); news.push(m);
+    }
+    if (news.length) { this.sort(); this.save(); this.onChange(); }
+    return news.filter(m => m.urgent || !this.hidden.has(m.role));
+  }
   /** Spam comes after the daily mail, so a slow check never holds up the morning. */
   async loadSpam() {
     const mails = this.mails, got = await this.api.spam();

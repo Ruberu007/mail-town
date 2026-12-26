@@ -93,3 +93,14 @@ test('moving a sender never lets spam that borrows their name out of the alley',
   await s.load(); await s.loadSpam(); s.move(s.keyOf(s.mails[0]), 'courier');
   assert.equal(s.mails.find(m => m.id === 'x').role, 'stranger'); assert.equal(s.visitors.length, 1);
 });
+test('new mail joins without disturbing the rest; a new reply brings a kept letter back', async () => {
+  let mails = [m('a'), m('b')]; const { s } = make({ mail: async () => ({ account: 'me', mails: mails.map(x => ({ ...x })) }) }); await s.load(); s.keep(['a']); await s.archive(['b']);
+  assert.deepEqual(await s.refresh(), []); assert.equal(s.visitors.length, 0);
+  mails = [{ ...m('a'), date: 9 }, m('c')];
+  assert.deepEqual((await s.refresh()).map(x => x.id), ['a', 'c']); assert.deepEqual(ids(s), ['a', 'c']); assert.equal(s.mails.length, 3);
+  await s.undo(); assert.deepEqual(ids(s), ['a', 'b', 'c']);
+});
+test('news from a removed building stays quiet', async () => {
+  let mails = [m('a')]; const { s } = make({ mail: async () => ({ account: 'me', mails }) }); await s.load(); s.remove('friend'); mails = [m('a'), m('b')];
+  assert.deepEqual(await s.refresh(), []);
+});
