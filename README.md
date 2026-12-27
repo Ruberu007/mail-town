@@ -2,23 +2,63 @@
 
 Your mail as a small Renaissance town. Each sender is a character who waits outside the right building with
 their letters: town criers at the Print House, a Medici banker at the Bank, a plague doctor in the Dark Alley.
-It runs on your own computer. Your mail goes from Gmail to your computer and nowhere else.
 
-## Two ways to play
+There are two ways to open it.
 
-- **Open and play:** the same town as a page in Claude, using your Gmail connection there. Nothing to set up. It has no
-  spam detective and no unsubscribe links, because that connection does not offer them. `npm run demo` builds it
-  into `dist-demo/`.
-- **On your own computer:** everything, including the detective and as many Gmails as you like. Claude is not involved. It
-  needs a Google key, made once (below).
+## 1. In your browser, right now
 
-## Try it with demo letters
+Open **[Mail Town in Claude](https://claude.ai/artifact/9o2UJ3CKn2cjHVoq3a33r3)** while signed in to Claude, and press **Open
+my Gmail**. It works in any modern browser, with nothing to download. The page is private to its owner. It has no spam
+detective and no unsubscribe links, because Claude's Gmail connection does not offer them.
 
-Double-click **Mail Town (Windows)** or **Mail Town (Mac and Linux)** in this folder. Your browser opens the town at
-http://127.0.0.1:4310. Keep the small window open while you play.
+## 2. On your own computer
 
-There is nothing to install first. The first time, it downloads what is missing into this folder, which takes a minute or
-two; after that it opens at once.
+This has everything, including the detective and as many Gmails as you like. Claude is not involved: your mail goes from
+Gmail to your computer and nowhere else.
+
+### Download it
+
+1. Sign in to [GitHub](https://github.com/login) in your browser. This repository is private, so without signing in you only
+   see a "404" page.
+2. Open the **[direct download](https://github.com/Ruberu007/mail-town/archive/refs/heads/main.zip)**, or press the green
+   **Code** button at the top of this page, then **Download ZIP**.
+3. Look in **Downloads** for `mail-town-main`. Safari unpacks it for you, so you may see a folder and no zip. If you see a
+   zip, unpack it: double-click it on a Mac, or right-click it and choose **Extract All** on Windows.
+
+### Start it
+
+Open the folder and double-click the launcher:
+
+- Mac or Linux: **Mail Town (Mac and Linux)**
+- Windows: **Mail Town (Windows)**
+
+A small window opens and gets the town ready. Then your browser opens it at http://127.0.0.1:4310. **Keep the small window
+open while you play.** That address works only while it is open, and only on the same computer.
+
+The first time, a Mac stops files that do not come from a registered developer. Close the warning (do not choose **Move to
+Trash**), open **System Settings**, then **Privacy & Security**, scroll down and press **Open Anyway**. Windows may show a
+similar warning: press **More info**, then **Run anyway**.
+
+You see invented letters first. To use your own mail, press **Open my Gmail** and follow
+[Connect your Gmails](#connect-your-gmails-about-ten-minutes-once).
+
+### If it does not work
+
+| What you see | What to do |
+|---|---|
+| "404" when downloading | Sign in to GitHub as the owner of this repository, then try the link again |
+| No zip in Downloads | Look for a folder called `mail-town-main`: Safari already unpacked it |
+| A plain page saying Mail Town cannot start from this file | You opened `index.html`. Use the launcher in the main folder instead |
+| "This site can't be reached" or "Safari can't connect to the server" | The small window is closed. Double-click the launcher again |
+| The Mac says it cannot check or open the file | **System Settings**, **Privacy & Security**, **Open Anyway** |
+| The Mac says you do not have permission to run it | Open **Terminal**, type `sh` and a space, drag the launcher into that window and press Return |
+| The small window says something already uses the address | Mail Town is already running. Open http://127.0.0.1:4310 |
+| "could not be downloaded" | Check your internet connection, then double-click the launcher again |
+
+### What it downloads
+
+There is nothing to install first. The first time, the launcher downloads what is missing into this folder, which takes a
+minute or two. After that it opens at once.
 
 | What | From | When |
 |---|---|---|
@@ -29,6 +69,8 @@ Every download must match a fingerprint kept in this project (`tools/node.txt` a
 away. Nothing is installed on the computer itself, so deleting this folder removes everything.
 
 In a terminal, `npm run play` does the same if you have Node.js.
+
+## Keys
 
 | Key | Does |
 |---|---|

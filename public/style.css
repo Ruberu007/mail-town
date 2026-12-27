@@ -16,6 +16,8 @@ kbd { font: inherit; font-size: .75em; opacity: .7; margin-left: .25em; }
 #queue { background: var(--paper); display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
 #queue header { padding: 1.1rem 1.1rem .6rem; }
 h1 { margin: 0; font: 600 2.2rem/1 Garamond, Georgia, serif; color: var(--red); }
+/* Seen only when the page is opened as a loose file, where this stylesheet cannot load */
+.astray { display: none; }
 #who { margin: .35rem 0 .8rem; color: var(--soft); font-size: .875rem; overflow-wrap: anywhere; }
 .switch { display: flex; } #modes { margin-bottom: .5rem; }
 .switch button { white-space: nowrap; flex: 1; border-radius: 0; margin-left: -1px; padding: .35rem .4rem; font-size: .875rem; }
