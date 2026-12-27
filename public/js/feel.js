@@ -1,4 +1,5 @@
 import { $, el, fill, toast } from './ui.js';
+import { Minstrel } from './minstrel.js';
 import { Sound } from './sound.js';
 
 const KEY = 'mail-town:feel', EVERY = 3 * 60_000;
@@ -13,14 +14,15 @@ export function noticeText(mails) {
 
 /** Sounds, notices and the look-out for new mail. */
 export class Feel {
-  constructor(host) {
-    this.host = host; this.sound = new Sound(); this.level = 'important';
+  /** onMusic(here, playing): the minstrel comes, goes, starts or rests. */
+  constructor(host, onMusic = () => {}) {
+    this.host = host; this.sound = new Sound(); this.onMusic = onMusic; this.minstrel = new Minstrel(this.sound, on => onMusic(this.sound.music, on)); this.level = 'important';
     try { const s = JSON.parse(localStorage.getItem(KEY)) ?? {}; this.sound.set({ on: s.on !== false, music: s.music === true, volume: s.volume >= 0 && s.volume <= 1 ? s.volume : .5 }); if (['off', 'important', 'all'].includes(s.level)) this.level = s.level; } catch { /* the usual settings */ }
     for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => this.sound.wake(), true);
     this.label();
   }
   save() { const { on, music, volume } = this.sound; try { localStorage.setItem(KEY, JSON.stringify({ on, music, volume, level: this.level })); } catch { /* not kept */ } this.label(); }
-  label() { const quiet = !this.sound.on && !this.sound.music; $('sound').textContent = quiet ? 'Sound off' : 'Sound'; }
+  label() { const quiet = !this.sound.on && !this.sound.music; $('sound').textContent = quiet ? 'Sound off' : 'Sound'; this.onMusic(this.sound.music, this.minstrel.playing); }
   mute() { const on = !(this.sound.on || this.sound.music); this.sound.set({ on, music: false }); this.save(); toast(on ? 'Sounds on' : 'Sounds off'); if (on) this.sound.cue('open'); }
 
   /** How this copy of the town can reach you outside its own page. */
@@ -59,7 +61,7 @@ export class Feel {
     };
     fill(d, el('h2', { id: 'dialog-title', textContent: 'Sounds and notices' }),
       check('fx', 'Town sounds', 'Bells, hooves, strings and paper. Press M to mute.', s.on, on => { s.set({ on }); s.cue('open'); }),
-      check('tune', 'Lute music', 'A soft tune while you visit.', s.music, music => s.set({ music })),
+      check('tune', 'Town minstrel', 'He stands on the piazza and plays the next line of Greensleeves as you visit people and handle letters. When you stop, he rests. Click him for a longer piece.', s.music, music => { s.wake(); s.set({ music }); this.minstrel.ask(); }),
       el('label', { className: 'job' }, el('b', { textContent: 'Volume' }), volume),
       el('label', { className: 'job' }, el('b', { textContent: 'Tell me about' }), level), note,
       el('p', { className: 'fine', textContent: 'The town looks for new mail every 3 minutes while it is open. The sender walks in and rings a tiny bell. Notices show who wrote, never what.' }),

@@ -58,10 +58,13 @@ start clearing while it runs.
 
 ## Sounds and notices
 
-Press **Sound** for town sounds, lute music, volume and what to be told about. **M** mutes. The town looks for new mail
+Press **Sound** for town sounds, a town minstrel, volume and what to be told about. **M** mutes. The town looks for new mail
 every 3 minutes while it is open. The sender walks in from the corner and rings a tiny bell with both hands.
 Notices name the sender, never the subject, and codes and spam never cause one.
-Nothing can arrive while the town is closed. All sounds and the tune are made by the app (`public/js/sound.js`).
+Nothing can arrive while the town is closed. All sounds are made by the app; there are no recordings.
+
+The **minstrel** stands on the piazza once you switch him on. He plays the next line of Greensleeves as you visit people and
+handle letters, on an instrument that suits the building, and rests when you stop. Click him for a longer piece.
 
 ## The spam detective
 

@@ -12,8 +12,8 @@ import { LETTERS_PER_ORNAMENT, ornamentName } from './town.js';
 
 // Set when the town runs inside Claude and uses the Gmail connection there.
 const host = globalThis.mailTownHost ?? null;
-const feel = new Feel(host);
 let failed = false, demo = false, status = {}, stage = null, state, busy = false;
+const feel = new Feel(host, (here, playing) => stage?.setMinstrel(here, playing));
 let spamStatus = 'none', selected = null, letterIndex = 0, place = null, days = 1;
 
 let account = null, quiet = false;
@@ -44,7 +44,7 @@ function trouble(e) {
 }
 
 let mode = 'daily';
-const backlog = new BacklogView({ request, trouble, stopVisiting, stage: () => stage, account: () => state.account, isDemo: () => demo, sound: name => feel.sound.cue(name), town: () => state, wrong: (key, name) => moveDialog(state, key, name, () => moved()), may: () => demo || status.canArchive || (askArchiving(), false) });
+const backlog = new BacklogView({ request, trouble, stopVisiting, stage: () => stage, account: () => state.account, isDemo: () => demo, sound: name => { feel.sound.cue(name); if (PLACES[name]) feel.minstrel.at(name); feel.minstrel.ask(); }, town: () => state, wrong: (key, name) => moveDialog(state, key, name, () => moved()), may: () => demo || status.canArchive || (askArchiving(), false) });
 function setMode(to) {
   if (mode === to) return;
   mode = to; selected = place = null; $('talk').hidden = true;
@@ -106,7 +106,7 @@ const visitor = () => state.visitors.find(v => v.key === selected);
 // ---- actions ----
 function choose(key, focus = false) {
   selected = key; letterIndex = 0; place = null;
-  const v = visitor(); if (v) feel.sound.cue(v.guise ?? v.role);
+  const v = visitor(); if (v) { feel.sound.cue(v.guise ?? v.role); feel.minstrel.at(v.guise ?? v.role); feel.minstrel.ask(); }
   draw();
   if (focus) $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
@@ -123,7 +123,7 @@ function handle(mails, act, exit) {
   const grown = Math.floor(state.cleared / LETTERS_PER_ORNAMENT), done = act(mails.map(m => m.id));
   const after = ordered();
   if (!after.length) feel.sound.cue('clear'); else if (Math.floor(state.cleared / LETTERS_PER_ORNAMENT) > grown && ornamentName(grown)) feel.sound.cue('grow');
-  feel.badge(after.length);
+  feel.badge(after.length); if (after.length) feel.minstrel.ask();
   if (!after.some(v => v.key === selected)) { selected = after[Math.min(Math.max(at, 0), after.length - 1)]?.key ?? null; letterIndex = 0; }
   draw();
   $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -163,7 +163,7 @@ const askArchiving = () => ask('Let Mail Town move letters?', ['Mail Town can on
 const CONNECTORS = 'https://claude.ai/customize/connectors';
 /** Claude decides which Gmail this page sees, so the change is made there. */
 function changeAccount() {
-  if (!host) return door.enter().then(() => door.status.gate === 'open' && door.list()).catch(trouble);
+  if (!host) return door.list().catch(trouble); // only the list: the town that is open stays as it is
   const d = $('dialog'), step = (n, ...kids) => el('li', {}, ...kids);
   fill(d, el('h2', { id: 'dialog-title', textContent: 'Change Gmail account' }), el('p', { textContent: `Open now: ${state.account}` }),
     el('p', { textContent: 'Claude keeps your Gmail sign-in, so the account is changed there:' }),
@@ -265,10 +265,11 @@ const door = host ? null : new Door({
   request: (p, b) => { const was = demo; demo = false; try { return request(p, b); } finally { demo = was; } },
   leave: finish,
   shut: () => { account = prefs = null; clearTimeout(unsaved?.timer); unsaved = null; status = {}; herald.leave(); if (mode === 'backlog') setMode('daily'); backlog.reset(); start(true); },
-  open: async s => { if (mode === 'backlog') setMode('daily'); backlog.reset(); status = s; account = s.current; prefs = null; demo = false; try { prefs = (await request('/api/prefs')).prefs; } catch (e) { if (e.code !== 'LOCKED') { door.shut(); trouble(e); } return; } await start(false); }, // never open with blank choices: they would be saved over the real ones
+  open: async s => { await finish(); if (mode === 'backlog') setMode('daily'); backlog.reset(); status = s; account = s.current; prefs = null; demo = false; try { prefs = (await request('/api/prefs')).prefs; } catch (e) { if (e.code !== 'LOCKED') { door.shut(); trouble(e); } return; } await start(false); }, // choices are written before they are read again, and a town never opens with blank ones
 });
 async function start(useDemo) {
   demo = useDemo; selected = place = null; busy = true; failed = false;
+  if (state) state.persist = false; // a late answer to the last town may not save over this one
   state = new TownState({ api: apiFor(demo ? null : account), storage: door && !demo ? drawer(account, prefs) : { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, persist: !demo, onChange: () => draw() });
   draw();
   try { await state.load(); } catch (e) { busy = false; failed = true; draw(); return trouble(e); }
@@ -300,7 +301,7 @@ async function lookForMail() {
   return news.length;
 }
 
-try { stage = new Stage({ canvas: $('scene'), labels: $('labels'), onPick: v => (mode === 'backlog' ? backlog.choose(v.pick, true) : choose(v.key, true)), onPlace: role => { if (mode === 'backlog') return backlog.filter(role); place = role; selected = null; draw(); } }); }
+try { stage = new Stage({ canvas: $('scene'), labels: $('labels'), onPick: v => (mode === 'backlog' ? backlog.choose(v.pick, true) : choose(v.key, true)), onPlace: role => { if (mode === 'backlog') return backlog.filter(role); place = role; selected = null; feel.minstrel.at(role); feel.minstrel.ask(); draw(); }, onMinstrel: () => feel.minstrel.ask(4) }); feel.label(); }
 catch (e) { console.error(e); toast('This browser cannot draw the town, but the waiting list still works.', true); }
 
 $('nearer').onclick = () => stage?.zoom(.75); $('farther').onclick = () => stage?.zoom(1.33);

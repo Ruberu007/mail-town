@@ -1,16 +1,19 @@
 // Every sound is made here, from strings, bells, brass and noise. No recordings.
 const N = { D2: 73.42, A2: 110, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196, A3: 220, B3: 246.94, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.26, F5: 698.46, G5: 783.99, A5: 880 };
 
-/** A plucked gut string (Karplus-Strong). */
-function pluck(ctx, out, t, f, vol = .5, long = 1.6) {
+/** The pitch of a note such as A4 or G#3. */
+export const note = n => { const [, l, s, o] = /^([A-G])(#?)(\d)$/.exec(n); return 440 * 2 ** (({ C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 })[l] / 12 + (s ? 1 / 12 : 0) + Number(o) - 4); };
+/** A plucked gut string (Karplus-Strong). The rounder the pluck, the softer its edge. */
+export function pluck(ctx, out, t, f, vol = .5, long = 1.6, round = .45) {
   const rate = ctx.sampleRate, size = Math.floor(rate * long), gap = Math.max(2, Math.round(rate / f)), buf = ctx.createBuffer(1, size, rate), d = buf.getChannelData(0);
   let last = 0;
-  for (let i = 0; i < gap; i++) { last = last * .45 + (Math.random() * 2 - 1) * .55; d[i] = last; }
+  for (let i = 0; i < gap; i++) { last = last * round + (Math.random() * 2 - 1) * (1 - round); d[i] = last; }
+  if (round > .5) { let top = 0; for (let i = 0; i < gap; i++) top = Math.max(top, Math.abs(d[i])); for (let i = 0; i < gap; i++) d[i] *= .7 / top; }
   for (let i = gap; i < size; i++) d[i] = (d[i - gap] + d[i - gap + 1]) * .4975;
   for (let i = 0; i < 400 && i < size; i++) d[size - 1 - i] *= i / 400;
   const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = vol; s.connect(g).connect(out); s.start(t);
 }
-function tone(ctx, out, t, { type = 'sine', f, to = f, vol = .3, attack = .01, hold = 0, fade = .3, cut }) {
+export function tone(ctx, out, t, { type = 'sine', f, to = f, vol = .3, attack = .01, hold = 0, fade = .3, cut }) {
   const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + attack + hold + fade);
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.setValueAtTime(vol, t + attack + hold); g.gain.exponentialRampToValueAtTime(.0001, t + attack + hold + fade);
   let end = g; if (cut) { const l = ctx.createBiquadFilter(); l.type = 'lowpass'; l.frequency.setValueAtTime(cut * .35, t); l.frequency.linearRampToValueAtTime(cut, t + attack * 2 + .04); g.connect(l); end = l; }
@@ -68,36 +71,23 @@ export function tinyBell(ctx, out, i, t) {
   for (const [m, v, d] of [[1, 1, 1.5], [2.005, .16, .8], [2.76, .07, .45], [.5, .12, 1.1]]) tone(ctx, out, t, { f: f * m, vol: .058 * v * soft, attack: .009, fade: d });
 }
 
-// An original tune: [note, length in eighths]. Two verses and an answer, in D dorian.
-const VERSE = [['D4', 2], ['F4', 1], ['G4', 2], ['A4', 1], ['C5', 2], ['B4', 1], ['A4', 3], ['G4', 2], ['E4', 1], ['F4', 2], ['G4', 1], ['E4', 2], ['C4', 1], ['D4', 3]];
-const ANSWER = [['A4', 2], ['D5', 1], ['C5', 1], ['B4', 1], ['A4', 1], ['G4', 2], ['A4', 1], ['F4', 3], ['E4', 1], ['F4', 1], ['G4', 1], ['A4', 2], ['G4', 1], ['E4', 2], ['C4', 1], ['D4', 3]];
-const BASS = ['D3', 'D3', 'C3', 'D3', 'G3', 'D3', 'C3', 'D3'], BEAT = .27;
-
 export function room(ctx, out) {
   const wet = ctx.createConvolver(), g = ctx.createGain(), n = Math.floor(ctx.sampleRate * 1.4), b = ctx.createBuffer(2, n, ctx.sampleRate);
   for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }
   wet.buffer = b; g.gain.value = .22; const into = ctx.createGain(); into.connect(out); into.connect(wet).connect(g).connect(out); return into;
 }
-export function verse(ctx, out, t, part) {
-  let at = 0; for (const [n, len] of part ? ANSWER : VERSE) { pluck(ctx, out, t + at * BEAT, N[n], .34, 1.5); if (len > 2) pluck(ctx, out, t + (at + 2) * BEAT, N[n] / 2, .12, 1); at += len; }
-  BASS.forEach((n, i) => { pluck(ctx, out, t + i * 3 * BEAT, N[n], .26, 1.8); drum(ctx, out, t + i * 3 * BEAT, .1); drum(ctx, out, t + (i * 3 + 2) * BEAT, .05); });
-  tone(ctx, out, t, { type: 'triangle', f: N.D3, vol: .035, attack: 1, hold: 24 * BEAT - 2, fade: 1.2 });
-  return 24 * BEAT;
-}
-
 export class Sound {
   constructor() { this.on = true; this.music = false; this.volume = .5; this.last = {}; }
   /** Browsers allow sound only after a click or key press. */
   wake() {
     if (!this.ctx) { try { const C = globalThis.AudioContext ?? globalThis.webkitAudioContext; if (!C) return; this.ctx = new C(); } catch { return; }
-      this.master = this.ctx.createGain(); const limit = this.ctx.createDynamicsCompressor(); this.master.connect(limit).connect(this.ctx.destination); this.fx = room(this.ctx, this.master); this.tune = this.ctx.createGain(); this.tune.connect(room(this.ctx, this.master)); this.set({}); }
+      this.master = this.ctx.createGain(); const limit = this.ctx.createDynamicsCompressor(); this.master.connect(limit).connect(this.ctx.destination); this.fx = room(this.ctx, this.master); this.tune = this.ctx.createGain(); this.tune.connect(this.master); this.set({}); }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
   }
   set({ on = this.on, music = this.music, volume = this.volume }) {
     Object.assign(this, { on, music, volume });
     if (!this.ctx) return;
-    this.master.gain.setTargetAtTime(volume ** 1.6 * LOUD, this.ctx.currentTime, .03); this.tune.gain.setTargetAtTime(music ? .45 : 0, this.ctx.currentTime, .25);
-    if (music && !this.playing) this.play(); 
+    this.master.gain.setTargetAtTime(volume ** 1.6 * LOUD, this.ctx.currentTime, .03); this.tune.gain.setTargetAtTime(music ? .5 : 0, this.ctx.currentTime, .25);
   }
   cue(name) {
     if (!this.on || !this.ctx || !CUES[name]) return;
@@ -107,9 +97,4 @@ export class Sound {
   /** The whole little tune by the audio clock, which keeps going behind other windows. */
   peal(times) { if (this.on && this.ctx) times.forEach((t, i) => tinyBell(this.ctx, this.fx, i, this.ctx.currentTime + .05 + t)); }
   ring(i) { if (this.on && this.ctx) tinyBell(this.ctx, this.fx, i, this.ctx.currentTime + .01); }
-  play() {
-    this.playing = true; let next = this.ctx.currentTime + .1, i = 0;
-    const more = () => { if (!this.music) { this.playing = false; return; } if (this.ctx.state === 'running' && next < this.ctx.currentTime + 1.5) { next = Math.max(next, this.ctx.currentTime + .05); next += verse(this.ctx, this.tune, next, i++ % 4 > 1); if (i % 4 === 0) next += BEAT * 3; } setTimeout(more, 400); };
-    more();
-  }
 }

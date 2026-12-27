@@ -6,8 +6,8 @@ import { PLACES, queueSpot, arrange, town as plan } from './places.js';
 const SIZE = 1.5, CROWD_SIZE = 1.3;
 
 export class Stage {
-  constructor({ canvas, labels, onPick, onPlace }) {
-    Object.assign(this, { canvas, labels, onPick, onPlace, cover: 0, version: 0, waiting: {} });
+  constructor({ canvas, labels, onPick, onPlace, onMinstrel }) {
+    Object.assign(this, { canvas, labels, onPick, onPlace, onMinstrel, cover: 0, version: 0, waiting: {} });
     this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -91,6 +91,18 @@ export class Stage {
     } else if (this.watch) this.scene.remove(this.watch);
   }
 
+  /** The minstrel stands in the middle of the piazza while music is on. */
+  setMinstrel(here, playing) {
+    if (here && !this.player) {
+      const root = makeCharacter({ key: null, role: 'music', name: 'Minstrel', latest: 0 }), tag = document.createElement('button');
+      root.position.copy(spot(0, .6)); root.rotation.y = Math.PI / 4; root.scale.setScalar(SIZE);
+      tag.className = 'place minstrel'; tag.tabIndex = -1; tag.addEventListener('click', () => this.onMinstrel()); this.labels.append(tag);
+      this.player = { root, tag }; this.scene.add(root);
+    } else if (!here && this.player) { this.scene.remove(this.player.root); dispose(this.player.root); this.player.tag.remove(); this.player = null; }
+    if (this.player) { this.player.playing = playing; this.player.tag.textContent = playing ? '♪ Greensleeves' : 'Minstrel'; }
+    this.version++;
+  }
+
   // ---- people ----
   /** Everyone waits outside their own building; urgent visitors stand on the piazza. */
   sync(visitors, { crowds = false } = {}) {
@@ -167,6 +179,10 @@ export class Stage {
     for (const [role, p] of Object.entries(this.town.places)) { this.placeTags[role].hidden = !plan.built.includes(role); this.place(this.placeTags[role], p.group.position, p.top + .5); }
     if (!this.calm) this.town.clouds.forEach((c, i) => { c.position.x += Math.sin(t * .1 + i) * .004; });
     if (this.watch && !this.calm) animate(this.watch, t, 0, 2);
+    if (this.player) {
+      const { root, tag, playing } = this.player; this.place(tag, root.position, 4.1); tag.hidden = !playing && !near;
+      if (!this.calm) { animate(root, t, 0, 4); const u = root.userData, on = playing ? 1 : 0; u.figure.rotation.z = Math.sin(t * 3.08) * .045 * on; u.figure.position.y = Math.abs(Math.sin(t * 3.08)) * .05 * on; }
+    }
     this.town.tick(this.calm ? 1 : dt);
     this.renderer.render(this.scene, this.camera);
     this.canvas.dataset.draws = this.renderer.info.render.calls;
@@ -199,6 +215,7 @@ export class Stage {
     ray.setFromCamera(new THREE.Vector2(x / r.width * 2 - 1, 1 - y / r.height * 2), this.camera);
     const people = ray.intersectObjects([...this.people.values()].filter(p => !p.leaving && p.root.visible).map(p => p.root), true)[0];
     if (people) return { key: people.object.userData.key };
+    if (this.player && ray.intersectObject(this.player.root, true)[0]) return { minstrel: true };
     let o = ray.intersectObjects(plan.built.map(r => this.town.places[r].group), true)[0]?.object;
     while (o && !o.userData.role) o = o.parent;
     if (o) return { role: o.userData.role };
@@ -228,7 +245,7 @@ export class Stage {
     const up = (e, tap) => {
       if (!down.delete(e.pointerId) || down.size || !tap || moved) return;
       const h = this.hit(e);
-      if (h?.key) this.onPick(this.people.get(h.key).visitor); else if (h?.role) this.onPlace(h.role);
+      if (h?.key) this.onPick(this.people.get(h.key).visitor); else if (h?.role) this.onPlace(h.role); else if (h?.minstrel) this.onMinstrel();
     };
     c.addEventListener('pointerup', e => up(e, true)); c.addEventListener('pointercancel', e => up(e, false));
     c.addEventListener('pointerleave', () => { this.hovered = null; });
