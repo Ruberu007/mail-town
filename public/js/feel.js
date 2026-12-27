@@ -29,7 +29,7 @@ export class Feel {
   async outside() {
     if (this.host) return this.host.notices?.() ?? null;
     if (!('Notification' in globalThis)) return null;
-    return { state: async () => ({ granted: 'granted', denied: 'denied' })[Notification.permission] ?? 'prompt', ask: async () => (await Notification.requestPermission()) === 'granted' ? 'granted' : 'denied', show: async body => { const n = new Notification('Mail Town', { body, icon: '/icon.svg', tag: 'mail-town' }); n.onclick = () => { focus(); n.close(); }; }, badge: async () => {} };
+    return { state: async () => ({ granted: 'granted', denied: 'denied' })[Notification.permission] ?? 'prompt', ask: async () => (await Notification.requestPermission()) === 'granted' ? 'granted' : 'denied', show: async body => { const n = new Notification('Mail Town', { body, icon: 'icon.svg', tag: 'mail-town' }); n.onclick = () => { focus(); n.close(); }; }, badge: async () => {} };
   }
   async arrived(mails, waiting, call) {
     const heard = mails.filter(m => wants(this.level, m));

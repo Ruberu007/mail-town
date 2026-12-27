@@ -212,7 +212,7 @@ function draw() {
   const next = ornamentName(Math.floor(state.cleared / LETTERS_PER_ORNAMENT)), left = LETTERS_PER_ORNAMENT - state.cleared % LETTERS_PER_ORNAMENT;
   $('growth').textContent = next ? `${next} in ${plural(left, 'letter')}` : `Town complete. ${plural(state.cleared, 'letter')} handled.`;
   $('bar').value = next ? state.cleared % LETTERS_PER_ORNAMENT : LETTERS_PER_ORNAMENT;
-  $('connect').textContent = demo ? (status.connected ? 'Open my mail' : 'Open my Gmail') : status.connected ? (host ? 'Close my mail' : 'Lock') : 'Connect Gmail';
+  $('connect').textContent = demo ? (status.connected ? 'Open my mail' : 'Open my Gmail') : status.connected ? (host ? 'Close my mail' : door.closeLabel ?? 'Lock') : 'Connect Gmail';
   $('connect').className = demo || !status.connected ? 'main' : '';
   $('undo').disabled = !state.canUndo;
   stage?.build(state.built); stage?.select(selected); stage?.sync(all); stage?.setPlaces(facts()); stage?.town.setGrowth(state.cleared); look();
@@ -261,13 +261,14 @@ let prefs = null, unsaved = null;
 function drawer(who, mine) { return { getItem: () => mine, setItem: (k, v) => { mine = v; clearTimeout(unsaved?.timer); const save = () => { unsaved = null; return request('/api/prefs', { prefs: v }, who).catch(e => console.warn(e.message)); }; unsaved = { save, timer: setTimeout(save, 500) }; } }; }
 /** Finishes what is under way before another Gmail, the lock, or Google's page. */
 async function finish() { feel.stop(); const last = state; if (last) { await last.queue; last.persist = false; } if (unsaved) { clearTimeout(unsaved.timer); await unsaved.save(); } }
-const door = host ? null : new Door({
+const door = host ? null : new (globalThis.mailTownDoor ?? Door)({
   request: (p, b) => { const was = demo; demo = false; try { return request(p, b); } finally { demo = was; } },
   leave: finish,
   shut: () => { account = prefs = null; clearTimeout(unsaved?.timer); unsaved = null; status = {}; herald.leave(); if (mode === 'backlog') setMode('daily'); backlog.reset(); start(true); },
   open: async s => { await finish(); if (mode === 'backlog') setMode('daily'); backlog.reset(); status = s; account = s.current; prefs = null; demo = false; try { prefs = (await request('/api/prefs')).prefs; } catch (e) { if (e.code !== 'LOCKED') { door.shut(); trouble(e); } return; } await start(false); }, // choices are written before they are read again, and a town never opens with blank ones
 });
 async function start(useDemo) {
+  $('talk').hidden = true; fill($('talk')); // no letter of the last town may stay in the page, even unseen
   demo = useDemo; selected = place = null; busy = true; failed = false;
   if (state) state.persist = false; // a late answer to the last town may not save over this one
   state = new TownState({ api: apiFor(demo ? null : account), storage: door && !demo ? drawer(account, prefs) : { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, persist: !demo, onChange: () => draw() });

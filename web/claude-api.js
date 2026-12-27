@@ -1,8 +1,6 @@
-import { demoMails, demoSpam, demoReceipts, demoReveal } from '../src/demo.js';
 import { sumReceipts } from '../shared/visitors.js';
-import { Backlog, backlogRoutes, memoryStore } from '../src/backlog.js';
-import { demoGmail } from '../src/demo-backlog.js';
-const old = backlogRoutes(new Backlog({ gmail: demoGmail(), store: memoryStore() }));
+import { backlogRoutes } from '../src/backlog.js';
+import { answerHere } from './demo-letters.js';
 import { PagedBacklog } from '../src/backlog-paged.js';
 import { ConnectorGmail } from '../src/connector.js';
 
@@ -57,20 +55,4 @@ function icon() {
   return c.toDataURL('image/png');
 }
 
-// ---- invented letters ----
-const answers = {
-  '/api/status': () => ({ configured: false, connected: false, canArchive: false }),
-  '/api/mail': () => ({ demo: true, account: null, more: false, mails: demoMails() }),
-  '/api/spam': () => demoSpam(),
-  '/api/receipts': () => sumReceipts(demoReceipts()),
-  '/api/reveal': q => ({ text: demoReveal(q.get('id')) }),
-};
-const real = globalThis.fetch;
-globalThis.fetch = async (url, init) => {
-  const u = new URL(url, 'http://demo'), name = (init?.method ?? 'GET') + ' ' + u.pathname, route = (u.searchParams.get('demo') ? old : live)[name];
-  if (route) {
-    try { return new Response(JSON.stringify(await route(u.searchParams, init?.body && JSON.parse(init.body)))); }
-    catch (e) { return new Response(JSON.stringify({ error: e.message, code: e.code }), { status: 400 }); }
-  }
-  return answers[u.pathname] ? new Response(JSON.stringify(answers[u.pathname](u.searchParams))) : real(url, init);
-};
+answerHere(() => ({ 'GET /api/status': async () => ({ connected: false, canArchive: false }), ...live }));

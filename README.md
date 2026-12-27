@@ -3,18 +3,54 @@
 Your mail as a small Renaissance town. Each sender is a character who waits outside the right building with
 their letters: town criers at the Print House, a Medici banker at the Bank, a plague doctor in the Dark Alley.
 
-There are two ways to open it.
+It runs in the browser. There are three ways to open it; the first two need nothing installed.
 
-## 1. In your browser, right now
+| | Needs | Several Gmails | Spam detective |
+|---|---|---|---|
+| **1. Your own website** | A free host and a Google key, set up once | Yes | Yes |
+| **2. Page in Claude** | A Claude account | Changed in Claude's settings | No |
+| **3. On your own computer** | The launcher, and permission from your Mac or Windows | Yes | Yes |
+
+## 1. Your own website
+
+Your browser talks to Gmail directly. There is no server in between that could see your mail, and this repository can stay
+private. Allow about 20 minutes, once.
+
+### Put it online
+
+1. Get `mail-town-website.zip`, or build it with `npm run site` and use the folder `dist-site`.
+2. Make a free account at [Cloudflare](https://dash.cloudflare.com/sign-up) and switch on two-step sign-in: whoever controls
+   that account controls your site.
+3. Open **Workers & Pages**, then **Create application**, **Get started**, **Drag and drop your files**. This is the *Pages*
+   option.
+4. Choose a name, drop the zip in, and press **Deploy site**. Your address looks like `https://your-name.pages.dev`.
+
+To update it later, open the project there, press **Create a new deployment** and drop in the new zip.
+
+### Connect Google
+
+Open your new address and press **Open my Gmail**. The page shows each step, with links: a project, the Gmail API, the app
+details (**External**, left in **Testing**), your Gmails as test users, and a client of type **Web application** with the
+address the page gives you. Copy the **client ID** back into the page. There is no secret to keep.
+
+The page remembers the ID in that browser. To have it everywhere, put it in `site.config.json` and build again.
+
+### Good to know
+
+- Google lets a page read mail for about an hour at a time. After that, press **Continue with Google**. Usually it closes by itself.
+- **Change** beside your address opens another saved Gmail or adds one. Each has its own town.
+- The browser remembers addresses, buildings, kept letters and undo steps. It never keeps your access or your letters.
+- The content policy lets the page contact only Gmail and Google's sign-in host. A bad browser extension or a virus can still
+  read any page you open, so keep both off your computer.
+
+## 2. Page in Claude
 
 Open **[Mail Town in Claude](https://claude.ai/artifact/9o2UJ3CKn2cjHVoq3a33r3)** while signed in to Claude, and press **Open
-my Gmail**. It works in any modern browser, with nothing to download. The page is private to its owner. It has no spam
-detective and no unsubscribe links, because Claude's Gmail connection does not offer them.
+my Gmail**. The page is private to its owner. `npm run demo` builds it into `dist-demo/`.
 
-## 2. On your own computer
+## 3. On your own computer
 
-This has everything, including the detective and as many Gmails as you like. Claude is not involved: your mail goes from
-Gmail to your computer and nowhere else.
+This has everything too, and keeps your sign-ins in an encrypted vault. It needs a launcher that Macs and Windows warn about.
 
 ### Download it
 
@@ -117,6 +153,8 @@ Mail Town never opens links in spam and never unsubscribes from it.
 
 ## Connect your Gmails (about ten minutes, once)
 
+This is for the version on your own computer. The website shows its own steps.
+
 Press **Open my Gmail** and follow the steps on screen:
 
 1. **Choose a town key.** It locks the vault that holds your sign-ins. It cannot be recovered. If you forget it, stop
@@ -147,6 +185,8 @@ These choices are kept in the vault, or in your browser in the Claude version. I
 domains in `data/config.json`.
 
 ## Safety
+
+The points about the vault and the lock are for the version on your own computer.
 
 - Nothing in the code can delete mail. Archive only removes the Inbox label, rescue only moves
   a letter out of spam, and undo reverses both.

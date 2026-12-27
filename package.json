@@ -10,6 +10,7 @@
     "start": "node src/server.js",
     "play": "node tools/prepare.js && node src/server.js --open",
     "demo": "node tools/build-demo.js",
+    "site": "node tools/build-demo.js site",
     "test": "node --test"
   },
   "dependencies": {
