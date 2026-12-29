@@ -75,7 +75,7 @@ export class GmailClient {
       if (busy && attempt < tries - 1) { await this.wait(Math.min(30_000, 500 * 2 ** attempt)); continue; }
       if (res.status === 404) throw new GmailError('That letter is no longer in Gmail.', 'NOT_FOUND');
       if (res.status === 401) throw new GmailError('Your Gmail sign-in has ended. Connect again.', 'SIGNED_OUT');
-      if (/accessNotConfigured|SERVICE_DISABLED/.test(detail)) throw new GmailError('The Gmail API is not switched on in your Google Cloud project yet. See step 1 of the README.', 'API_OFF');
+      if (/accessNotConfigured|SERVICE_DISABLED/.test(detail)) throw new GmailError('The Gmail API is not switched on in your Google Cloud project yet. See “Make your Google key” in the README.', 'API_OFF');
       if (res.status === 403 && /insufficient/i.test(detail)) throw new GmailError('Mail Town can only read right now. Turn on archiving first.', 'READ_ONLY');
       throw new GmailError(`Gmail refused the request (${res.status}). Try again in a minute.`, 'GMAIL');
     }

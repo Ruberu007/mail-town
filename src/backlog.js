@@ -9,7 +9,7 @@ export const memoryStore = () => { let steps = []; return { load: async () => st
 const problem = (message, code = 'BAD_INPUT') => Object.assign(new Error(message), { code, known: true });
 const n = x => x.toLocaleString('en-US');
 
-/** Sorts old mail into crowds by sender. Runs in Node, and in the browser for the demo. */
+/** Sorts old mail into crowds by sender. The demo uses it too, with invented mail. */
 export class Backlog {
   constructor({ gmail, store, now = Date.now, random = Math.random }) {
     Object.assign(this, { gmail, store, now, random, steps: [], lot: LOT, moving: null, queue: Promise.resolve() });
@@ -189,7 +189,7 @@ export class Backlog {
   enqueue(job) { const run = this.queue.then(job); this.queue = run.catch(() => {}); return run; }
 }
 
-/** The same addresses for the real server and for the demo that has none. */
+/** The same addresses for real mail and for the demo. */
 export const backlogRoutes = b => ({
   'GET /api/backlog': async () => { await b.ready; return b.snapshot(); },
   'POST /api/backlog/scan': async (_, body) => { b.scan({ fresh: body?.fresh === true }); return b.snapshot(); },

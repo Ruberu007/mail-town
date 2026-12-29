@@ -24,7 +24,7 @@ export function drawAlley(box, { stage, letters, status, close, rescue, leave, o
     const items = el('ul', { className: 'suspects' }, ...list.map(one)), head = `${title} (${list.length})`;
     return verdict === 'genuine' ? el('section', {}, el('h4', { textContent: head }), items) : el('details', {}, el('summary', { textContent: head }), items);
   };
-  const told = status === 'looking' ? 'The detective is checking your spam…' : status === 'unavailable' ? 'Claude’s Gmail connection does not show the spam folder, so the detective cannot work here. He does in the version you install on your computer.' : status === 'failed' ? 'The detective could not look at your spam just now.' : letters.length ? `The detective checked ${letters.length === 1 ? 'one letter' : `${letters.length} letters`} from the last 30 days, without opening any.` : 'Nothing suspicious is waiting here.';
+  const told = status === 'looking' ? 'The detective is checking your spam…' : status === 'failed' ? 'The detective could not look at your spam just now.' : letters.length ? `The detective checked ${letters.length === 1 ? 'one letter' : `${letters.length} letters`} from the last 30 days, without opening any.` : 'Nothing suspicious is waiting here.';
   fill(box, closeButton(close), frame(stage, { role: 'detective', name: 'Detective', latest: 0, urgent: false }), el('h3', { textContent: 'Dark alley' }), el('p', { textContent: told }),
     letters.length && el('p', { className: 'fine', textContent: 'Gmail deletes spam after 30 days. The detective can be wrong, so look before you trust.' }),
     el('div', { className: 'cases' }, ...PARTS.map(part).filter(Boolean)), el('div', { className: 'row' }, button('Remove this building', null, remove, 'quiet')));

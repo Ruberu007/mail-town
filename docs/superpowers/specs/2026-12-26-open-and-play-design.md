@@ -1,5 +1,7 @@
 # Open and play: design
 
+> **Removed on 29 December 2026.** Mail Town now uses [Gmail sign-in only](2026-12-29-gmail-only-design.md).
+
 **Asked for:** use the town like normal software, without making a Google key or using a terminal.
 
 - The same town as a private page in the user's Claude account. It calls their own Gmail connector, so there is no

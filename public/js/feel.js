@@ -15,8 +15,8 @@ export function noticeText(mails) {
 /** Sounds, notices and the look-out for new mail. */
 export class Feel {
   /** onMusic(here, playing): the minstrel comes, goes, starts or rests. */
-  constructor(host, onMusic = () => {}) {
-    this.host = host; this.sound = new Sound(); this.onMusic = onMusic; this.minstrel = new Minstrel(this.sound, on => onMusic(this.sound.music, on)); this.level = 'important';
+  constructor(onMusic = () => {}) {
+    this.sound = new Sound(); this.onMusic = onMusic; this.minstrel = new Minstrel(this.sound, on => onMusic(this.sound.music, on)); this.level = 'important';
     try { const s = JSON.parse(localStorage.getItem(KEY)) ?? {}; this.sound.set({ on: s.on !== false, music: s.music === true, volume: s.volume >= 0 && s.volume <= 1 ? s.volume : .5 }); if (['off', 'important', 'all'].includes(s.level)) this.level = s.level; } catch { /* the usual settings */ }
     for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => this.sound.wake(), true);
     this.label();
@@ -27,7 +27,6 @@ export class Feel {
 
   /** How this copy of the town can reach you outside its own page. */
   async outside() {
-    if (this.host) return this.host.notices?.() ?? null;
     if (!('Notification' in globalThis)) return null;
     return { state: async () => ({ granted: 'granted', denied: 'denied' })[Notification.permission] ?? 'prompt', ask: async () => (await Notification.requestPermission()) === 'granted' ? 'granted' : 'denied', show: async body => { const n = new Notification('Mail Town', { body, icon: '/icon.svg', tag: 'mail-town' }); n.onclick = () => { focus(); n.close(); }; }, badge: async () => {} };
   }
@@ -57,7 +56,7 @@ export class Feel {
       const o = await this.outside().catch(() => null); let state = o ? await o.state().catch(() => 'unavailable') : 'unavailable';
       if (ask && state === 'prompt' && this.level !== 'off') state = await o.ask().catch(() => 'denied');
       allow.hidden = state !== 'prompt' || this.level === 'off';
-      note.textContent = this.level === 'off' ? 'New visitors still join the queue, without a bell.' : state === 'granted' ? 'You also get a notice from your computer while the town is open, even behind other windows.' : state === 'denied' ? 'Notices from your computer are blocked in its settings. The town still tells you here.' : state === 'prompt' ? 'The town tells you here. It can also use your computer’s notices.' : 'The town tells you here while it is open. For notices from your computer, use Install as app in the Claude desktop app.';
+      note.textContent = this.level === 'off' ? 'New visitors still join the queue, without a bell.' : state === 'granted' ? 'You also get a notice from your computer while the town is open, even behind other windows.' : state === 'denied' ? 'Notices from your computer are blocked in its settings. The town still tells you here.' : state === 'prompt' ? 'The town tells you here. It can also use your computer’s notices.' : 'The town tells you here while it is open. This browser cannot show notices from your computer.';
     };
     fill(d, el('h2', { id: 'dialog-title', textContent: 'Sounds and notices' }),
       check('fx', 'Town sounds', 'Bells, hooves, strings and paper. Press M to mute.', s.on, on => { s.set({ on }); s.cue('open'); }),

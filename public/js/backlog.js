@@ -120,12 +120,12 @@ export class BacklogView {
     if (!this.active) return;
     const d = this.data, all = this.visible, list = $('list'), unsorted = d.total - d.sorted, left = this.crowds.reduce((n, c) => n + c.count, 0) + (this.sorting || d.phase === 'stopped' ? unsorted : 0);
     $('waiting').textContent = d.phase === 'counting' ? `Counting old letters… ${d.total.toLocaleString()}` : d.phase === 'idle' ? 'Looking for old letters…' : left ? `${plural(left, 'old letter')}${this.sorting ? '' : ` from ${plural(this.crowds.length, 'sender')}`}` : 'No backlog left. The town is clear.';
-    $('growth').textContent = d.phase === 'sorting' && d.paged ? `Sorted ${d.total.toLocaleString()} so far…` : d.phase === 'paused' ? `The newest ${d.total.toLocaleString()} old letters are sorted` : d.phase === 'sorting' ? `Sorted ${d.sorted.toLocaleString()} of ${d.total.toLocaleString()}` : d.phase === 'stopped' ? 'Sorting stopped before the end' : d.phase === 'done' ? 'Starred mail and the last 7 days are left out' : '';
+    $('growth').textContent = d.phase === 'sorting' ? `Sorted ${d.sorted.toLocaleString()} of ${d.total.toLocaleString()}` : d.phase === 'stopped' ? 'Sorting stopped before the end' : d.phase === 'done' ? 'Starred mail and the last 7 days are left out' : '';
     $('bar').max = d.total || 1; $('bar').value = d.phase === 'counting' ? 0 : d.sorted;
-    $('bar').hidden = d.paged || d.phase === 'done' || d.phase === 'idle';
+    $('bar').hidden = d.phase === 'done' || d.phase === 'idle';
     const go = $('connect');
-    go.hidden = this.sorting || d.phase === 'idle'; go.className = ['stopped', 'paused'].includes(d.phase) ? 'main' : '';
-    go.textContent = d.phase === 'stopped' ? 'Continue sorting' : d.phase === 'paused' ? 'Sort 1,000 more' : 'Sort again';
+    go.hidden = this.sorting || d.phase === 'idle'; go.className = d.phase === 'stopped' ? 'main' : '';
+    go.textContent = d.phase === 'stopped' ? 'Continue sorting' : 'Sort again';
     $('undo').disabled = !d.canUndo || this.busy;
     // Rows would jump under the pointer while counts are still changing.
     if (!(polled && this.sorting && list.matches(':hover, :focus-within') && list.children.length > 1)) {

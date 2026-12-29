@@ -11,6 +11,8 @@
 
 ## Changing the Gmail account
 
+> **Replaced on 29 December 2026.** Gmails are now changed inside the town: [Gmail sign-in only](2026-12-29-gmail-only-design.md).
+
 - Claude decides which Gmail a page sees, and a page cannot name one. So **Change** beside the address leads to Claude's
   connector page, says what to do there, and reopens the mail when the reader comes back.
 - The town notices a different account by itself: when its window is looked at again, and at every mail check. It then

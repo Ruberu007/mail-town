@@ -5,9 +5,9 @@
 # Mail Town
 
 **Your Gmail as a small Renaissance town.**<br>
-Each sender is a character who waits outside the right building with their letters.
+Each sender is a character who waits outside the right building with their letters.<br>
+It runs on your own computer. All you sign in to is Google.
 
-[Open it in Claude](https://claude.ai/artifact/9o2UJ3CKn2cjHVoq3a33r3) ·
 [Download](https://github.com/Ruberu007/mail-town/archive/refs/heads/main.zip) ·
 [Start it](#start-it-on-your-computer) ·
 [Connect Gmail](#connect-your-gmails) ·
@@ -24,7 +24,7 @@ Each sender is a character who waits outside the right building with their lette
 | Use it | Learn it | Look inside |
 |---|---|---|
 | [What it does](#what-it-does) | [Daily mail](#daily-mail) | [Safety and privacy](#safety-and-privacy) |
-| [Two ways to open it](#two-ways-to-open-it) | [Backlog](#backlog) | [Limits](#limits) |
+| [What you need](#what-you-need) | [Backlog](#backlog) | [Limits](#limits) |
 | [Start it on your computer](#start-it-on-your-computer) | [The spam detective](#the-spam-detective) | [For developers](#for-developers) |
 | [Connect your Gmails](#connect-your-gmails) | [New mail, sounds and music](#new-mail-sounds-and-music) | [Design notes](#design-notes) |
 | [Update or remove it](#update-or-remove-it) | [Make the town yours](#make-the-town-yours) | |
@@ -43,25 +43,15 @@ Each sender is a character who waits outside the right building with their lette
 | **Holds many Gmails** | Each one has its own town |
 | **Never deletes** | There is no delete anywhere in the code |
 
-## Two ways to open it
+## What you need
 
-| | In Claude | On your computer |
-|---|---|---|
-| **Best for** | Starting right now | Having everything |
-| **You need** | A Claude account with Gmail connected | A Mac, Windows or Linux computer |
-| **Setup** | Press **Open my Gmail** | About ten minutes, once |
-| **Your mail goes through** | Claude's Gmail connection | Nobody. It goes from Gmail to your computer |
-| **Several Gmails** | Changed in Claude's connector settings | Saved and switched inside the town |
-| **Spam detective** | No | Yes |
-| **Unsubscribe links** | No | Yes |
-| **A letter is** | A whole conversation | One message |
-| **Backlog** | 1,000 letters at a time, newest first | All of it at once |
-| **Notices from your computer** | After **Install as app** in the Claude desktop app | Yes, if you allow them |
+| You need | Details |
+|---|---|
+| **A computer** | Mac, Windows or Linux, with any modern browser |
+| **A Gmail account** | One or more. You sign in on Google's own page |
+| **About ten minutes, once** | To make your free Google key. The town shows each step |
 
-**[Open Mail Town in Claude](https://claude.ai/artifact/9o2UJ3CKn2cjHVoq3a33r3)** while signed in to Claude. The page is
-private to its owner. It has no detective and no unsubscribe links because Claude's Gmail connection does not offer them.
-
-You can try both versions with demo letters before you connect any mail. They work in any modern browser.
+You need no other account and no other service. You can look around with demo letters before you connect any mail.
 
 ## Start it on your computer
 
@@ -291,7 +281,7 @@ Press **Sound** to choose:
 
 - **Mail forwarded from another address?** The letter says **Sent to**, and a mailbox list lets you see one address at a time.
 
-Your choices are kept in the vault, or in your browser in the Claude version.
+Your choices are kept in the vault.
 
 ## The 23 buildings
 
@@ -340,7 +330,7 @@ The rules run inside the app. No AI reads your mail to sort it.
 
 ## Safety and privacy
 
-On your own computer, your mail takes one path:
+Your mail goes from Gmail to your computer and nowhere else:
 
 ```mermaid
 flowchart LR
@@ -414,7 +404,6 @@ npm run play    # get what is missing, start the town and open the browser
 npm ci          # or get the parts yourself
 npm start       # start without opening the browser
 npm test        # run all tests
-npm run demo    # build dist-demo/, the version that runs inside Claude
 ```
 
 `PORT=5000 npm start` uses another port. The town has no build step: the browser loads the files in `public/` as they are.
@@ -424,8 +413,7 @@ npm run demo    # build dist-demo/, the version that runs inside Claude
 | `public/` | The page: 3D town, characters, sounds and dialogs |
 | `src/` | The local server: Gmail, sign-in, vault, backlog and demo letters |
 | `shared/` | Rules used by both: sorting, detective, jobs and senders |
-| `web/` | The link between the page and Claude's Gmail connection |
-| `tools/` | First-time downloads and the demo builder |
+| `tools/` | First-time downloads for the launchers |
 | `test/` | Tests. `test/mail/` holds invented mail from about 70 kinds of people |
 | `docs/` | Pictures, demos and design notes |
 | `data/` | Made on your computer and never uploaded: the vault and your settings |
@@ -448,7 +436,7 @@ npm run demo    # build dist-demo/, the version that runs inside Claude
 | Sorting for every job | [Mail for every profession](docs/superpowers/specs/2026-12-26-every-profession-design.md) |
 | Your own buildings | [A town built from your own mail](docs/superpowers/specs/2026-12-26-your-buildings-design.md) |
 | Several addresses | [Several mailboxes in one town](docs/superpowers/specs/2026-12-26-mailboxes-design.md) |
-| Security | [Several Gmails, no Claude, hard security](docs/superpowers/specs/2026-12-26-secure-accounts-design.md) |
-| The Claude version | [Open and play](docs/superpowers/specs/2026-12-26-open-and-play-design.md) |
+| Security | [Several Gmails, hard security](docs/superpowers/specs/2026-12-26-secure-accounts-design.md) |
+| Gmail sign-in only | [Gmail sign-in only](docs/superpowers/specs/2026-12-29-gmail-only-design.md) |
 | Sounds and notices | [Sounds and notices](docs/superpowers/specs/2026-12-26-sounds-and-notices-design.md) |
 | Music | [The town minstrel](docs/superpowers/specs/2026-12-27-minstrel-design.md) |

@@ -59,7 +59,7 @@ export class TownState {
     await this.queue;
     const mails = this.mails, got = await this.api.mail(days);
     if (mails !== this.mails) return [];
-    if (got.account !== this.account) { this.switched = true; return []; } // Claude now shows another Gmail
+    if (got.account !== this.account) return []; // never mix two Gmails
     const here = new Map(mails.map(m => [m.id, m])), news = [];
     for (const m of got.mails) {
       const old = here.get(m.id);
@@ -80,7 +80,7 @@ export class TownState {
     const here = new Set(mails.map(m => m.id));
     this.mails.push(...got.letters.filter(m => !here.has(m.id)));
     this.sort(); this.save(); this.onChange();
-    return got.unavailable ? 'unavailable' : true;
+    return true;
   }
   /** Out of spam, into the inbox, and off to the building where it belongs. */
   async rescue(ids) {
