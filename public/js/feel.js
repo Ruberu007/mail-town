@@ -18,7 +18,8 @@ export class Feel {
   constructor(onMusic = () => {}) {
     this.sound = new Sound(); this.onMusic = onMusic; this.minstrel = new Minstrel(this.sound, on => onMusic(this.sound.music, on)); this.level = 'important';
     try { const s = JSON.parse(localStorage.getItem(KEY)) ?? {}; this.sound.set({ on: s.on !== false, music: s.music === true, volume: s.volume >= 0 && s.volume <= 1 ? s.volume : .5 }); if (['off', 'important', 'all'].includes(s.level)) this.level = s.level; } catch { /* the usual settings */ }
-    for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => this.sound.wake(), true);
+    for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { this.sound.wake(); this.minstrel.play(); }, true);
+    globalThis.document?.addEventListener('visibilitychange', () => this.minstrel.play());
     this.label();
   }
   save() { const { on, music, volume } = this.sound; try { localStorage.setItem(KEY, JSON.stringify({ on, music, volume, level: this.level })); } catch { /* not kept */ } this.label(); }
@@ -60,7 +61,7 @@ export class Feel {
     };
     fill(d, el('h2', { id: 'dialog-title', textContent: 'Sounds and notices' }),
       check('fx', 'Town sounds', 'Bells, hooves, strings and paper. Press M to mute.', s.on, on => { s.set({ on }); s.cue('open'); }),
-      check('tune', 'Town minstrel', 'He stands on the piazza and plays the next line of Greensleeves as you visit people and handle letters. When you stop, he rests. Click him for a longer piece.', s.music, music => { s.wake(); s.set({ music }); this.minstrel.ask(); }),
+      check('tune', 'Town minstrel', 'He stands on the piazza and plays Greensleeves while the town is open, on an instrument that suits the building you visit. Click him to let him rest or play again.', s.music, music => { s.wake(); s.set({ music }); this.minstrel.resting = false; this.minstrel.play(); }),
       el('label', { className: 'job' }, el('b', { textContent: 'Volume' }), volume),
       el('label', { className: 'job' }, el('b', { textContent: 'Tell me about' }), level), note,
       el('p', { className: 'fine', textContent: 'The town looks for new mail every 3 minutes while it is open. The sender walks in and rings a tiny bell. Notices show who wrote, never what.' }),

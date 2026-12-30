@@ -42,7 +42,7 @@ function trouble(e) {
 }
 
 let mode = 'daily';
-const backlog = new BacklogView({ request, trouble, stopVisiting, stage: () => stage, account: () => state.account, isDemo: () => demo, sound: name => { feel.sound.cue(name); if (PLACES[name]) feel.minstrel.at(name); feel.minstrel.ask(); }, town: () => state, wrong: (key, name) => moveDialog(state, key, name, () => moved()), may: () => demo || status.canArchive || (askArchiving(), false) });
+const backlog = new BacklogView({ request, trouble, stopVisiting, stage: () => stage, account: () => state.account, isDemo: () => demo, sound: name => { feel.sound.cue(name); if (PLACES[name]) feel.minstrel.at(name); }, town: () => state, wrong: (key, name) => moveDialog(state, key, name, () => moved()), may: () => demo || status.canArchive || (askArchiving(), false) });
 function setMode(to) {
   if (mode === to) return;
   mode = to; selected = place = null; $('talk').hidden = true;
@@ -104,7 +104,7 @@ const visitor = () => state.visitors.find(v => v.key === selected);
 // ---- actions ----
 function choose(key, focus = false) {
   selected = key; letterIndex = 0; place = null;
-  const v = visitor(); if (v) { feel.sound.cue(v.guise ?? v.role); feel.minstrel.at(v.guise ?? v.role); feel.minstrel.ask(); }
+  const v = visitor(); if (v) { feel.sound.cue(v.guise ?? v.role); feel.minstrel.at(v.guise ?? v.role); }
   draw();
   if (focus) $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
@@ -121,7 +121,7 @@ function handle(mails, act, exit) {
   const grown = Math.floor(state.cleared / LETTERS_PER_ORNAMENT), done = act(mails.map(m => m.id));
   const after = ordered();
   if (!after.length) feel.sound.cue('clear'); else if (Math.floor(state.cleared / LETTERS_PER_ORNAMENT) > grown && ornamentName(grown)) feel.sound.cue('grow');
-  feel.badge(after.length); if (after.length) feel.minstrel.ask();
+  feel.badge(after.length);
   if (!after.some(v => v.key === selected)) { selected = after[Math.min(Math.max(at, 0), after.length - 1)]?.key ?? null; letterIndex = 0; }
   draw();
   $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -273,7 +273,7 @@ async function lookForMail() {
   return news.length;
 }
 
-try { stage = new Stage({ canvas: $('scene'), labels: $('labels'), onPick: v => (mode === 'backlog' ? backlog.choose(v.pick, true) : choose(v.key, true)), onPlace: role => { if (mode === 'backlog') return backlog.filter(role); place = role; selected = null; feel.minstrel.at(role); feel.minstrel.ask(); draw(); }, onMinstrel: () => feel.minstrel.ask(4) }); feel.label(); }
+try { stage = new Stage({ canvas: $('scene'), labels: $('labels'), onPick: v => (mode === 'backlog' ? backlog.choose(v.pick, true) : choose(v.key, true)), onPlace: role => { if (mode === 'backlog') return backlog.filter(role); place = role; selected = null; feel.minstrel.at(role); draw(); }, onMinstrel: () => toast(feel.minstrel.toggle() ? 'The minstrel rests. Click him to hear more.' : 'The minstrel plays') }); feel.label(); }
 catch (e) { console.error(e); toast('This browser cannot draw the town, but the waiting list still works.', true); }
 
 $('nearer').onclick = () => stage?.zoom(.75); $('farther').onclick = () => stage?.zoom(1.33);

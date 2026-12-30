@@ -8,3 +8,6 @@
 - The tune is Greensleeves (England, 1500s, out of copyright), written out as notes and made by the page, no recording.
 - The building decides the instrument: lute, harp, recorder or chapel organ.
 - Soft: plucks lose their bright edge, no drum, no drone. Silent behind other windows. Off until chosen.
+
+**Changed on 2026-12-30:** the sound was liked, so he now plays on, line after line, while music is on and the town is in
+view. Buildings still choose the instrument. A click lets him rest or brings him back; he always finishes his line.

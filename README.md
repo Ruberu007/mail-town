@@ -79,11 +79,43 @@ A small window gets the town ready. Then your browser opens it at <http://127.0.
 
 ### 3. Allow it, the first time only
 
-- **Mac:** close the warning (do not choose **Move to Trash**). Open **System Settings**, then **Privacy & Security**, scroll
-  down and press **Open Anyway**.
+- **Mac:** if you see **“Mail Town (Mac and Linux).command” Not Opened**, follow [Your Mac does not open it](#your-mac-does-not-open-it).
 - **Windows:** if you see a warning, press **More info**, then **Run anyway**.
 
 You see demo letters first. To use your own mail, go to [Connect your Gmails](#connect-your-gmails).
+
+### Your Mac does not open it
+
+The first time, a Mac says **“Mail Town (Mac and Linux).command” Not Opened. Apple could not verify…** It says this about any
+downloaded launcher whose maker is not registered with Apple. It has not found anything harmful.
+
+Press **Done**. Do not press Return, because **Move to Trash** is the button already chosen. Then use one of these two ways,
+and only for a copy you downloaded from this repository.
+
+**The quick way: one command**
+
+1. Open **Terminal**: press <kbd>Command</kbd> + <kbd>Space</kbd>, type `Terminal` and press Return.
+2. Paste this line and press Return:
+
+   ```bash
+   sh ~/Downloads/"mail-town-main/Mail Town (Mac and Linux).command"
+   ```
+
+3. If your Mac asks to let Terminal use your Downloads folder, press **Allow**.
+
+Terminal then says **Mail Town is open**, and your browser shows the town. Keep the Terminal window open while you play. Use the
+same line each time you want to play.
+
+If it says **No such file or directory**, your folder has another name or place. Type `sh` and a space, drag the file **Mail
+Town (Mac and Linux)** from Finder into the Terminal window, and press Return.
+
+**The lasting way: open it with a double-click**
+
+1. Double-click the launcher and press **Done**.
+2. Straight away, open **System Settings**, then **Privacy & Security**, and scroll to the bottom.
+3. Press **Open Anyway** beside the Mail Town message, and confirm with Touch ID or your Mac password.
+
+You do this once for each copy you download.
 
 <details>
 <summary><b>What does it download the first time?</b></summary>
@@ -263,7 +295,7 @@ Press **Sound** to choose:
 | Setting | Choices |
 |---|---|
 | **Town sounds** | On or off. Each kind of visitor has their own sound |
-| **Town minstrel** | He plays the next line of *Greensleeves* as you visit people and handle letters, on an instrument that suits the building. He rests when you stop. Click him for a longer piece |
+| **Town minstrel** | He plays *Greensleeves* while the town is open, on an instrument that suits the building you visit. Click him to let him rest or play again. He is quiet while you look at another tab |
 | **Volume** | Quiet to loud |
 | **Tell me about** | Urgent letters and people, every new letter, or nothing |
 
@@ -402,7 +434,7 @@ flowchart LR
 | No zip in Downloads | Look for a folder called `mail-town-main`: Safari already unpacked it |
 | A plain page saying Mail Town cannot start from this file | You opened `index.html`. Use the launcher in the main folder instead |
 | "This site can't be reached" or "Safari can't connect to the server" | The small window is closed. Double-click the launcher again |
-| The Mac says it cannot check or open the file | **System Settings**, **Privacy & Security**, **Open Anyway** |
+| **“Mail Town (Mac and Linux).command” Not Opened** on a Mac | Press **Done**, then follow [Your Mac does not open it](#your-mac-does-not-open-it) |
 | The Mac says you do not have permission to run it | Open **Terminal**, type `sh` and a space, drag the launcher into that window and press Return |
 | The small window says something already uses the address | Mail Town is probably already running. Open <http://127.0.0.1:4310> |
 | "could not be downloaded" | Check your internet connection, then double-click the launcher again |

@@ -33,20 +33,19 @@ export function line(ctx, out, t, i, voice = 'lute') {
   return at - t;
 }
 
-/** He plays only when something happens, and rests afterwards. */
+/** He plays line after line while music is on. A click lets him rest, and another brings him back. */
 export class Minstrel {
-  constructor(sound, onPlay = () => {}) { Object.assign(this, { sound, onPlay, next: 0, asked: 0, voice: 'lute', playing: false }); }
+  constructor(sound, onPlay = () => {}) { Object.assign(this, { sound, onPlay, next: 0, voice: 'lute', playing: false, resting: false }); }
+  get may() { const s = this.sound; return Boolean(s.music && s.ctx && !this.resting && !globalThis.document?.hidden); }
   /** The building you are at decides the instrument, from the next line on. */
   at(role) { this.voice = voiceFor(role); }
-  /** Asks for the next line, or a few. Quick work never piles up more than one line, or what a click asked for. */
-  ask(lines = 1) {
-    const s = this.sound; if (!s.music || !s.ctx || globalThis.document?.hidden) return;
-    this.asked = Math.max(this.asked, lines); if (!this.playing) this.go();
-  }
+  /** Starts him, if he may play and does not already. */
+  play() { if (this.may && !this.playing) this.go(); }
+  /** He finishes his line before he rests, so the tune never breaks off. */
+  toggle() { this.resting = !this.resting; this.play(); return this.resting; }
   go() {
-    const s = this.sound;
-    if (!this.asked || !s.music || globalThis.document?.hidden) { this.asked = 0; if (this.playing) { this.playing = false; this.onPlay(false); } return; }
-    this.asked--; this.out ??= room(s.ctx, s.tune);
+    if (!this.may) { if (this.playing) { this.playing = false; this.onPlay(false); } return; }
+    const s = this.sound; this.out ??= room(s.ctx, s.tune);
     const now = s.ctx.currentTime, start = Math.max(now + .06, Math.min(this.until ?? 0, now + .5)), long = line(s.ctx, this.out, start, this.next++, this.voice);
     this.until = start + long; if (!this.playing) { this.playing = true; this.onPlay(true); }
     this.timer = setTimeout(() => this.go(), (this.until - now - .2) * 1000);
