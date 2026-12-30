@@ -139,6 +139,8 @@ export class Stage {
     this.version++; this.town.setPlaces(facts);
     for (const [role, tag] of Object.entries(this.placeTags)) { const n = facts[role]?.waiting; tag.dataset.waiting = n ? n.toLocaleString() : ''; tag.classList.toggle('urgent', facts[role]?.state === 'urgent'); }
   }
+  /** Everyone is gone at once, with their names. Nobody walks out. */
+  clear() { for (const p of [...this.people.values()]) this.remove(p); this.selected = this.hovered = null; this.version++; }
   /** Say how the next departure of this visitor should look. */
   sendTo(key, role) { const p = this.people.get(key); if (p) p.exit = role; }
   leave(key) {

@@ -51,6 +51,8 @@ export class Herald {
     if (!this.running) { this.running = true; this.last = performance.now(); requestAnimationFrame(n => this.frame(n)); }
   }
   leave() { if (!this.state) return; this.bubble.classList.remove('show'); if (this.calm || !this.renderer) return this.gone(); this.state = 'out'; }
+  /** At once, and without a trace of who wrote. */
+  forget() { if (!this.box) return; this.gone(); this.bubble.classList.remove('show'); this.text.textContent = ''; this.visitor = null; }
   gone() { this.state = null; this.running = false; clearTimeout(this.timer); this.box.hidden = true; if (this.figure) { this.scene.remove(this.figure); dispose(this.figure); this.figure = null; } }
 
   pose(t, walking, angle) {

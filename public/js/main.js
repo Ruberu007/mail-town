@@ -237,10 +237,11 @@ async function finish() { feel.stop(); const last = state; if (last) { await las
 const door = new Door({
   request: (p, b) => { const was = demo; demo = false; try { return request(p, b); } finally { demo = was; } },
   leave: finish,
-  shut: () => { account = prefs = null; clearTimeout(unsaved?.timer); unsaved = null; status = {}; herald.leave(); if (mode === 'backlog') setMode('daily'); backlog.reset(); start(true); },
+  shut: () => { account = prefs = null; clearTimeout(unsaved?.timer); unsaved = null; status = {}; herald.forget(); stage?.clear(); if (mode === 'backlog') setMode('daily'); backlog.reset(); start(true); },
   open: async s => { await finish(); if (mode === 'backlog') setMode('daily'); backlog.reset(); status = s; account = s.current; prefs = null; demo = false; try { prefs = (await request('/api/prefs')).prefs; } catch (e) { if (e.code !== 'LOCKED') { door.shut(); trouble(e); } return; } await start(false); }, // choices are written before they are read again, and a town never opens with blank ones
 });
 async function start(useDemo) {
+  $('talk').hidden = true; fill($('talk')); fill($('toast')); // no letter of the last town may stay in the page, even unseen
   demo = useDemo; selected = place = null; busy = true; failed = false;
   if (state) state.persist = false; // a late answer to the last town may not save over this one
   state = new TownState({ api: apiFor(demo ? null : account), storage: demo ? null : drawer(account, prefs), persist: !demo, onChange: () => draw() });
