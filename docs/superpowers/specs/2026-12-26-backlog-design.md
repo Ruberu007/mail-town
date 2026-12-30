@@ -1,6 +1,6 @@
 # Backlog mode: design
 
-**Why.** About 29,000 unread letters. Clearing must work by sender, in hundreds.
+**Why.** An old inbox can hold tens of thousands of unread letters. Clearing must work by sender, in hundreds.
 
 - Backlog = inbox, older than 7 days, not starred. Daily mail covers the last 7 days.
 - **Sorting.** List all letter ids in four age bands. Pick one unsorted letter at random, read its

@@ -11,7 +11,10 @@ It runs on your own computer. All you sign in to is Google.
 [Download](https://github.com/Ruberu007/mail-town/archive/refs/heads/main.zip) ·
 [Start it](#start-it-on-your-computer) ·
 [Connect Gmail](#connect-your-gmails) ·
-[Fix a problem](#if-it-does-not-work)
+[Fix a problem](#if-it-does-not-work) ·
+[Join in](#join-in)
+
+Free and open source, under the [MIT licence](LICENSE)
 
 <img src="docs/demos/daily.gif" width="840" alt="Demo: choosing an urgent letter from the bank, keeping it, archiving others with the keyboard, undoing once, and going back to the whole town">
 
@@ -27,8 +30,8 @@ It runs on your own computer. All you sign in to is Google.
 | [What you need](#what-you-need) | [Backlog](#backlog) | [Limits](#limits) |
 | [Start it on your computer](#start-it-on-your-computer) | [The spam detective](#the-spam-detective) | [For developers](#for-developers) |
 | [Connect your Gmails](#connect-your-gmails) | [New mail, sounds and music](#new-mail-sounds-and-music) | [Design notes](#design-notes) |
-| [Update or remove it](#update-or-remove-it) | [Make the town yours](#make-the-town-yours) | |
-| [If it does not work](#if-it-does-not-work) | [The 23 buildings](#the-23-buildings) | |
+| [Update or remove it](#update-or-remove-it) | [Make the town yours](#make-the-town-yours) | [Join in](#join-in) |
+| [If it does not work](#if-it-does-not-work) | [The 23 buildings](#the-23-buildings) | [Licence](#licence) |
 
 ## What it does
 
@@ -57,10 +60,9 @@ You need no other account and no other service. You can look around with demo le
 
 ### 1. Download
 
-1. Sign in to [GitHub](https://github.com/login). This repository is private, so without signing in you only see a "404" page.
-2. Open the **[direct download](https://github.com/Ruberu007/mail-town/archive/refs/heads/main.zip)**, or press the green
+1. Open the **[direct download](https://github.com/Ruberu007/mail-town/archive/refs/heads/main.zip)**, or press the green
    **Code** button at the top of this page, then **Download ZIP**.
-3. Look in **Downloads** for `mail-town-main`. Safari unpacks it for you, so you may see a folder and no zip. If you see a
+2. Look in **Downloads** for `mail-town-main`. Safari unpacks it for you, so you may see a folder and no zip. If you see a
    zip, double-click it on a Mac, or right-click it and choose **Extract All** on Windows.
 
 ### 2. Open
@@ -401,7 +403,7 @@ flowchart LR
 
 > [!NOTE]
 > **What no app can stop:** a virus already running on your computer can watch your screen and keyboard. Keep the computer
-> updated, and get Mail Town only from your own repository.
+> updated, and get Mail Town only from [this repository](https://github.com/Ruberu007/mail-town).
 
 ## Limits
 
@@ -430,7 +432,6 @@ flowchart LR
 
 | What you see | What to do |
 |---|---|
-| "404" when downloading | Sign in to GitHub as the owner of this repository, then try the link again |
 | No zip in Downloads | Look for a folder called `mail-town-main`: Safari already unpacked it |
 | A plain page saying Mail Town cannot start from this file | You opened `index.html`. Use the launcher in the main folder instead |
 | "This site can't be reached" or "Safari can't connect to the server" | The small window is closed. Double-click the launcher again |
@@ -447,6 +448,27 @@ flowchart LR
 | "Google ended this sign-in" | Press **Sign in again**. If it happens every week, [your key is an older one](#connect-your-gmails) |
 | "The town's files have changed" | Normal after an update. If you did not update, keep it locked and download a fresh copy |
 | You forgot your own town key | Press **I forgot my town key** |
+
+## Join in
+
+Everyone is welcome in the town, whatever your job and whatever mail you get.
+
+| You want to | Do this |
+|---|---|
+| **Report a problem** | [Open an issue](https://github.com/Ruberu007/mail-town/issues). Say what you did, what you saw, and which computer and browser you use |
+| **Move a sender to a better building** | Open an issue with the sender's domain, such as `shop.example`, and the building where it belongs |
+| **Change the code** | Fork the repository, make your change, run `npm test` and open a pull request |
+
+> [!WARNING]
+> **Issues and pull requests are public.** Never post real letters, addresses, sign-in codes, your `client_secret….json` file or
+> anything from your `data` folder. Cover private details in screenshots.
+
+A few rules keep the town safe and calm:
+
+- It never deletes mail, and asks before it changes many letters.
+- It talks to Google only, and sends no statistics to anyone.
+- Demo letters and tests use invented mail only.
+- New buildings and characters keep the Renaissance style. The words stay short and in plain English.
 
 ## For developers
 
@@ -494,3 +516,14 @@ npm test        # run all tests
 | Setup in two minutes | [Easy setup](docs/superpowers/specs/2026-12-30-easy-setup-design.md) |
 | Sounds and notices | [Sounds and notices](docs/superpowers/specs/2026-12-26-sounds-and-notices-design.md) |
 | Music | [The town minstrel](docs/superpowers/specs/2026-12-27-minstrel-design.md) |
+
+## Licence
+
+Mail Town is open source under the [MIT licence](LICENSE). You may use, change and share it, also in your own products, as long
+as you keep the licence text with it. It comes without any warranty.
+
+The parts it downloads have their own licences: [three.js](https://github.com/mrdoob/three.js/blob/dev/LICENSE) and
+[Node.js](https://github.com/nodejs/node/blob/main/LICENSE) are free to use under their own terms, and the two fonts are under
+the [SIL Open Font License](https://openfontlicense.org).
+
+Mail Town is an independent project. It is not made, checked or supported by Google. Gmail is a trademark of Google LLC.
