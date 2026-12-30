@@ -22,6 +22,14 @@ Free and open source, under the [MIT licence](LICENSE)
 
 > Every picture here is the real app with its invented demo letters. No real mail is shown.
 
+## About
+
+An inbox is a list, and long lists are easy to ignore. Mail Town turns yours into a place. Newsletters arrive with a town
+crier, the bank sends a banker in red, and a plague doctor waits in the dark alley with your spam. You see who came, what is
+urgent and what can go, and every letter you handle is really kept, archived or rescued in Gmail.
+
+It is free, open source and private: it runs on your own computer and talks only to Google.
+
 ## Contents
 
 | Use it | Learn it | Look inside |
