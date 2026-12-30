@@ -9,8 +9,8 @@ button { font: inherit; font-weight: 600; color: var(--ink); background: #fff; b
 button:hover { border-color: var(--soft); }
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
-button.main { background: var(--red); border-color: var(--red); color: #fff; }
-button.main:hover { background: #a3241b; }
+button.main, .btn.main { background: var(--red); border-color: var(--red); color: #fff !important; }
+button.main:hover, .btn.main:hover { background: #a3241b; }
 kbd { font: inherit; font-size: .75em; opacity: .7; margin-left: .25em; }
 
 #queue { background: var(--paper); display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
@@ -78,7 +78,7 @@ main { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 dialog { border: 0; border-radius: .9rem; background: var(--paper); color: inherit; padding: 1.5rem; width: min(32rem, calc(100vw - 2rem)); }
 dialog { max-height: 86dvh; overflow-y: auto; } dialog h3 { margin: 1rem 0 .2rem; font: 600 1.25rem/1.2 Garamond, Georgia, serif; color: var(--red); }
 .places { list-style: none; margin: 0; padding: 0; } .places li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-top: 1px solid var(--line); } .places span { display: block; font-size: .875rem; color: var(--soft); } .places i { font-style: normal; font-weight: 700; font-size: .8125rem; margin-left: .45rem; padding: 0 .35rem; border-radius: .25rem; background: var(--sun); } .places button { flex: none; padding: .35rem .7rem; }
-.wrong { min-height: 1.4rem; margin: .5rem 0 0 !important; color: var(--red); font-weight: 600; } input[type=password], input[type=file] { font: inherit; width: 100%; min-height: 2.75rem; margin: .3rem 0; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: #fff; color: var(--ink); } .pair { display: flex; gap: .3rem; flex: none; } .places li > div:first-child { min-width: 0; overflow-wrap: anywhere; } .files { font-size: .875rem; overflow-wrap: anywhere; } summary { cursor: pointer; }
+dialog details { margin-top: .6rem; } dialog summary { cursor: pointer; } .told { margin: .7rem 0 0; min-height: 1.4rem; font-weight: 600; } .told:empty { margin: 0; min-height: 0; } .wrong { min-height: 1.4rem; margin: .5rem 0 0 !important; color: var(--red); font-weight: 600; } input[type=password], input[type=file] { font: inherit; width: 100%; min-height: 2.75rem; margin: .3rem 0; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: #fff; color: var(--ink); } .pair { display: flex; gap: .3rem; flex: none; } .places li > div:first-child { min-width: 0; overflow-wrap: anywhere; } .files { font-size: .875rem; overflow-wrap: anywhere; } summary { cursor: pointer; }
 .set { display: flex; gap: .7rem; align-items: flex-start; padding: .55rem 0; cursor: pointer; } .set input { width: 1.3rem; height: 1.3rem; margin: .1rem 0 0; flex: none; accent-color: var(--red); } .set b, .set span { display: block; } .set span { font-size: .875rem; color: var(--soft); } input[type=range] { width: 100%; min-height: 2.2rem; accent-color: var(--red); }
 .job { display: block; margin: .4rem 0 0; } .job b, .job span { display: block; } .job span { font-size: .875rem; color: var(--soft); } select { font: inherit; color: var(--ink); width: 100%; min-height: 2.75rem; margin: .3rem 0; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: #fff; }
 .clues { list-style: none; margin: .5rem 0 0 !important; padding: 0; clear: both; } #talk .clues li { display: flex; gap: .5rem; border: 0; padding: .1rem 0; font-size: .9375rem; } .clues li > span { flex: none; width: 1.3rem; font-weight: 800; text-align: center; } .clues .good > span { color: #35702f; } .clues .bad > span { color: var(--red); } .clues .odd > span { color: #8a5a00; }

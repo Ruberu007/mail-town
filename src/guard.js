@@ -6,8 +6,8 @@ const digest = s => createHash('sha256').update(String(s)).digest();
 
 /** One pass per browser tab. Only its fingerprint is kept here. */
 export class Passes {
-  constructor() { this.all = []; }
-  issue() { const pass = randomBytes(32).toString('base64url'); this.all.push(digest(pass)); this.all = this.all.slice(-8); return pass; }
+  constructor(most = 8) { this.all = []; this.most = most; }
+  issue() { const pass = randomBytes(32).toString('base64url'); this.all.push(digest(pass)); this.all = this.all.slice(-this.most); return pass; }
   ok(pass) { const d = digest(pass ?? ''); let hit = false; for (const p of this.all) hit = timingSafeEqual(p, d) || hit; return hit; }
   clear() { this.all = []; }
 }

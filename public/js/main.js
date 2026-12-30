@@ -18,7 +18,7 @@ let account = null, quiet = false;
 async function request(path, body, who = account) {
   const url = demo ? path + (path.includes('?') ? '&' : '?') + 'demo=1' : path;
   let res;
-  const headers = { ...(body && { 'content-type': 'application/json' }), 'x-town-pass': door.pass, ...(who && { 'x-town-account': who }), ...(quiet && { 'x-town-quiet': '1' }) };
+  const headers = { ...(body && { 'content-type': 'application/json' }), 'x-town-pass': door.pass, 'x-town-home': door.home, ...(who && { 'x-town-account': who }), ...(quiet && { 'x-town-quiet': '1' }) };
   try { res = await fetch(url, body ? { method: 'POST', headers, body: JSON.stringify(body) } : { headers }); }
   catch { throw new Error('Mail Town has stopped. Start it again from its folder.'); }
   const data = await res.json();
@@ -37,7 +37,7 @@ const apiFor = who => { const request_ = (p, b) => request(p, b, who); return {
 
 function trouble(e) {
   toast(e.message, true);
-  if (e.code === 'SIGNED_OUT') door.list('Google ended the sign-in for this Gmail. Remove it, or sign in to it again.').catch(() => {});
+  if (e.code === 'SIGNED_OUT') door.list('Google ended the sign-in for this Gmail. Sign in again to go on.').catch(() => {});
   if (e.code === 'READ_ONLY') askArchiving();
 }
 
@@ -304,9 +304,10 @@ addEventListener('keydown', e => {
 
 const back = new URLSearchParams(location.search).get('signin');
 if (back) history.replaceState(null, '', '/');
+await door.arrive();
 let first = {}; try { first = await door.request('/api/status'); } catch (e) { toast(e.message, true); }
 if (!(first.gate === 'open' && first.connected)) await start(true); // an open town goes straight to your own mail
-if (first.gate && first.gate !== 'new') await door.enter({ ask: first.gate !== 'open' || !back || back === 'done' }).catch(trouble);
+if (first.gate && first.gate !== 'new') await door.enter({ ask: first.gate !== 'open' || !back || back === 'done' }).then(() => back === 'API_OFF' && door.askApi()).catch(trouble);
 let told = 0; const awake = () => { if (!demo && Date.now() - told > 60_000) { told = Date.now(); request('/api/awake', {}).catch(() => {}); } };
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, awake);
-if (back && back !== 'done') toast(back === 'cancelled' ? 'Google sign-in was cancelled.' : back === 'NO_SCOPE' ? 'Gmail access was not ticked on the Google page. Sign in again and tick the box.' : back === 'API_OFF' ? 'The Gmail API is not switched on in your Google project yet. Press Enable on its page, wait a few minutes, and sign in again.' : 'Google sign-in did not finish. Please try again.', true);
+if (back && back !== 'done' && back !== 'API_OFF') toast(back === 'cancelled' ? 'Google sign-in was cancelled.' : back === 'NO_SCOPE' ? 'Gmail access was not ticked on the Google page. Sign in again and tick the box.' : 'Google sign-in did not finish. Please try again.', true);

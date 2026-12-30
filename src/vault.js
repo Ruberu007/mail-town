@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto';
-import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { chmod, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
 const problem = (message, code) => Object.assign(new Error(message), { code, known: true });
 const COST = { N: 2 ** 17, r: 8, p: 1 };
@@ -9,16 +9,18 @@ export const MIN_KEY = 10;
 
 /** One encrypted file. Nothing in it can be read or changed without the town key. */
 export class Vault {
-  constructor(file, { cost = COST, now = Date.now } = {}) { Object.assign(this, { file, cost, now, data: null, key: null, wrong: 0, waitUntil: 0, saving: Promise.resolve() }); }
+  constructor(file, { cost = COST, now = Date.now } = {}) { Object.assign(this, { file, cost, now, data: null, key: null, wrong: 0, waitUntil: 0, auto: null, saving: Promise.resolve() }); }
   get open() { return this.data !== null; }
   async read() { try { return JSON.parse(await readFile(this.file, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return null; throw problem('The vault file is damaged. Restore data/vault.json from a backup, or move it away to start again.', 'VAULT_DAMAGED'); } }
   async exists() { return (await this.read()) !== null; }
+  /** The name under which this computer's password store knows the key, if the town made its own. */
+  async autoId() { const id = this.open ? this.auto : (await this.read())?.auto; return typeof id === 'string' ? id : null; }
 
-  async create(townKey) {
+  async create(townKey, { auto = null } = {}) {
     if (await this.exists()) throw problem('This town already has a key.', 'BAD_INPUT');
     this.check(townKey);
-    this.salt = randomBytes(16); this.key = await derive(townKey, this.salt, this.cost);
-    this.data = { accounts: {}, prefs: {}, undo: {}, client: null, files: null, lockAfter: 60 };
+    this.salt = randomBytes(16); this.key = await derive(townKey, this.salt, this.cost); this.auto = auto;
+    this.data = { accounts: {}, prefs: {}, undo: {}, clients: {}, client: null, files: null, lockAfter: auto ? 0 : 60 };
     await this.save();
   }
   check(k) { if (typeof k !== 'string' || [...k].length < MIN_KEY) throw problem(`Use at least ${MIN_KEY} characters. A few random words work well.`, 'BAD_INPUT'); if (k.length > 500) throw problem('That is too long.', 'BAD_INPUT'); }
@@ -43,7 +45,7 @@ export class Vault {
     } catch { key.fill(0); throw problem('That is not the town key.', 'WRONG_KEY'); }
     Object.assign(this, { wrong: 0, waitUntil: 0 });
     if (this.open) return void key.fill(0); // a second tab: what is in memory is newer than the file
-    Object.assign(this, { data, key, salt, cost: { N, r, p } });
+    Object.assign(this, { data, key, salt, cost: { N, r, p }, auto: typeof box.auto === 'string' ? box.auto : null });
   }
   label({ N, r, p, salt }) { return `mail-town v1 ${N} ${r} ${p} ${salt}`; }
 
@@ -51,7 +53,7 @@ export class Vault {
   save() {
     const run = this.saving.then(async () => {
       if (!this.open) return;
-      const head = { v: 1, ...this.cost, salt: this.salt.toString('base64') }, iv = randomBytes(12), c = createCipheriv('aes-256-gcm', this.key, iv, { authTagLength: 16 });
+      const head = { v: 1, ...this.cost, salt: this.salt.toString('base64'), ...(this.auto && { auto: this.auto }) }, iv = randomBytes(12), c = createCipheriv('aes-256-gcm', this.key, iv, { authTagLength: 16 });
       c.setAAD(Buffer.from(this.label(head)));
       const data = Buffer.concat([c.update(JSON.stringify(this.data), 'utf8'), c.final()]);
       await mkdir(dirname(this.file), { recursive: true, mode: 0o700 });
@@ -61,10 +63,17 @@ export class Vault {
     this.saving = run.catch(() => {});
     return run;
   }
-  async rekey(old, fresh) {
+  async rekey(old, fresh, { auto = null } = {}) {
     this.check(fresh); await this.unlock(old);
     await this.saving; this.key.fill(0); this.cost = { ...COST, ...(this.cost.N < COST.N ? this.cost : {}) };
-    this.salt = randomBytes(16); this.key = await derive(fresh, this.salt, this.cost); await this.save();
+    this.salt = randomBytes(16); this.key = await derive(fresh, this.salt, this.cost); this.auto = auto; await this.save();
   }
-  async lock() { await this.saving; this.key?.fill(0); this.key = this.data = null; }
+  async lock() { await this.saving; this.key?.fill(0); this.key = this.data = this.auto = null; }
+  /** For a lost key: the old vault is moved aside, never erased, and the town can start again. */
+  async setAside() {
+    if (this.open) throw problem('This town is open, so nothing is lost.', 'BAD_INPUT');
+    if (!await stat(this.file).catch(() => null)) return;
+    await rename(this.file, join(dirname(this.file), `vault-old-${new Date(this.now()).toISOString().replace(/[:.]/g, '-')}.json`));
+    Object.assign(this, { wrong: 0, waitUntil: 0 });
+  }
 }

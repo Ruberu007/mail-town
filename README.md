@@ -49,7 +49,7 @@ It runs on your own computer. All you sign in to is Google.
 |---|---|
 | **A computer** | Mac, Windows or Linux, with any modern browser |
 | **A Gmail account** | One or more. You sign in on Google's own page |
-| **About ten minutes, once** | To make your free Google key. The town shows each step |
+| **About two minutes, once** | To make a free Google key for each Gmail. The town shows each step |
 
 You need no other account and no other service. You can look around with demo letters before you connect any mail.
 
@@ -104,42 +104,54 @@ Nothing is installed on the computer itself.
 
 ## Connect your Gmails
 
-This takes about ten minutes, once. Press **Open my Gmail** and follow the steps on screen.
+This takes about two minutes, once for each Gmail. Press **Open my Gmail**.
 
-### 1. Choose a town key
+<img src="docs/images/connect.webp" width="720" alt="The window Connect your Gmail, with three short steps and the text Waiting for the file from Google">
 
-<img src="docs/images/vault.webp" width="720" alt="The window where you choose a town key of at least 10 characters">
+1. Press **Open Google's page** and choose the Gmail you want in the town.
+2. Keep **Desktop app**, tick the terms and press **Continue**.
+3. Press **Download JSON**, then come back to Mail Town.
 
-The key locks the vault that holds your sign-ins. Use a few random words, at least 10 characters.
+Mail Town sees the file arrive, puts it in its vault and takes you to Google's sign-in. Choose the same Gmail there. You can
+delete the downloaded file afterwards.
 
-> [!WARNING]
-> The town key cannot be recovered. If you forget it, stop Mail Town, move `data/vault.json` away and sign in to your Gmails
-> again. Your mail is not affected.
+**What happens by itself**
 
-### 2. Make your Google key
-
-Google wants every program that reads mail to have its own key. It is free. The page links to each step in Google Cloud:
-
-| Step | What to do |
+| Before | Now |
 |---|---|
-| **New project** | Name it Mail Town |
-| **Gmail API** | Press **Enable** |
-| **App details** | Press **Get started**, choose **External**, and leave it in **Testing** |
-| **Test users** | Add every Gmail you want in the town |
-| **Key** | Create a client of type **Desktop app** and download its JSON file |
-
-Choose that JSON file in Mail Town. It goes into the vault, so you can delete the download.
-
-### 3. Sign in with Google
-
-Google warns that the app is not verified. That is expected: the app is yours. You type your password on Google's own page, and
-Mail Town never sees it.
+| Choose and remember a town key | The town makes its own key, and your computer remembers it |
+| Make a project, switch on Gmail, fill in app details, add test users | Google's **Personal** page does this in one step |
+| Find the key file and choose it | Mail Town picks it up from Downloads |
+| Sign in to each Gmail again every week | Personal keys have [no 7-day limit](https://support.google.com/cloud/answer/15549945) |
 
 **Good to know**
 
-- Mail Town asks to **read** first. It asks for permission to make changes the first time you archive in each Gmail.
-- In Testing mode Google ends a sign-in after **7 days**, so you sign in to each Gmail again every week.
-- Press **Change** beside your address to add another Gmail, switch, or remove one.
+- **One key for each Gmail.** A Personal key works only for the Gmail that made it. For another one, press **Change**, then
+  **Add another Gmail**.
+- **Read first.** Mail Town asks for permission to make changes the first time you archive in each Gmail.
+- **A work or school account** may need its administrator to allow this.
+
+<details>
+<summary><b>I already have a Google key from before</b></summary>
+<br>
+
+It goes on working, and your vault opens with your own town key as before. If its Google project is in **Testing**, Google
+still ends each sign-in after 7 days. To stop that, press **Change**, **Add another Gmail**, and make a Personal key with the
+same Gmail. Your buildings and kept letters stay.
+
+</details>
+
+<details>
+<summary><b>I want to use my own town key</b></summary>
+<br>
+
+Press **Change**, then **Use my own town key**, and choose at least 10 characters. The town then asks for it each time it
+opens. This is safer if other people use your computer account. **Stop asking for my key** goes back.
+
+If you forget your own key, press **I forgot my town key**. The town starts with a new vault and you connect your Gmails
+again. Your mail is not affected.
+
+</details>
 
 ## Daily mail
 
@@ -344,11 +356,15 @@ flowchart LR
 | **Can it delete mail?** | No. Archive only removes the Inbox label. Rescue only moves a letter out of spam. Undo reverses both |
 | **Does it see my Gmail password?** | No. You sign in on Google's own page |
 | **Where are my letters stored?** | Nowhere. Letters are never written to disk |
-| **What is in the vault?** | Sign-ins, the Google key, your choices and undo steps, encrypted with scrypt and AES-256-GCM |
+| **What is in the vault?** | Sign-ins, the Google keys, your choices and undo steps, encrypted with scrypt and AES-256-GCM |
 | **Who does it talk to?** | Once the downloads are done, only `gmail.googleapis.com` and `oauth2.googleapis.com` |
 | **Can other websites use my open town?** | No. Requests from other pages are refused |
-| **What if I walk away?** | It locks after 1 hour. You can choose 15 minutes, 4 hours, or only when Mail Town stops |
-| **What if somebody guesses the key?** | After 5 wrong tries, each new try must wait longer |
+| **Where is the key to the vault?** | In your computer's own password store: Keychain on a Mac, Data Protection on Windows, the keyring on Linux. It is never in the Mail Town folder |
+| **Who can open my town?** | Anyone who can use your computer account. Lock your screen when you leave, or use your own town key |
+| **Can other people who share the computer open it?** | Not from their own accounts. The town opens by itself only in a browser that Mail Town started |
+| **Does it read my Downloads folder?** | Only while it waits for Google's key, and only files named `client_secret….json` that are new |
+| **Does it lock by itself?** | With your own town key, after 1 hour. You can choose 15 minutes, 4 hours, or only when Mail Town stops |
+| **What if somebody guesses my own key?** | After 5 wrong tries, each new try must wait longer |
 | **What if somebody changes the app's files?** | The town stops and warns you. This catches careless tampering, but somebody with full control of your computer could remove the warning too |
 
 > [!NOTE]
@@ -370,12 +386,13 @@ flowchart LR
 1. Close the small window.
 2. Download Mail Town again and unpack it.
 3. Move the `data` folder from the old folder into the new one. It holds your vault.
-4. Start the new copy and enter your town key. It says that its files have changed. Press **I updated it myself**.
+4. Start the new copy and press **Open my Gmail** if it does not open by itself. It says that its files have changed. Press **I updated it myself**.
 
 **Remove**
 
 1. Press **Change**, then **Remove** beside each Gmail. This also takes back Mail Town's permission at Google.
-2. Delete the Mail Town folder. Nothing else is left on the computer.
+2. Delete the Mail Town folder. On a Mac or Linux, an entry called **Mail Town** stays in the password store. It opens nothing
+   once the folder is gone, and you can delete it there.
 
 ## If it does not work
 
@@ -389,11 +406,15 @@ flowchart LR
 | The Mac says you do not have permission to run it | Open **Terminal**, type `sh` and a space, drag the launcher into that window and press Return |
 | The small window says something already uses the address | Mail Town is probably already running. Open <http://127.0.0.1:4310> |
 | "could not be downloaded" | Check your internet connection, then double-click the launcher again |
-| "The Gmail API is not switched on" | Open **Gmail API** in your Google project, press **Enable**, wait a few minutes and sign in again |
+| "Switch on Gmail for your key" | Press **Open Google's page**, then **Enable**. Wait a minute and press **Sign in again** |
+| Mail Town keeps waiting for the file | Open **The file does not arrive?** and choose the file yourself. On a Mac, also allow access to Downloads if it asks |
+| Google says `client_user_mismatch` | You chose another Gmail than the one that made the key. Go back and choose the same one, or make a key for this one |
+| "Open Mail Town from its launcher" | This browser was not opened by Mail Town. Close the small window and start Mail Town again |
+| "This computer has no key for your town" | Press **Try again**. If the folder came from another computer, press **Start with a new vault** |
 | "Gmail access was not ticked" | Sign in again and tick the Gmail box on Google's page |
-| "Google ended the sign-in" | This is normal after 7 days. Press **Change**, then **Add another Gmail**, and choose the same Gmail |
+| "Google ended this sign-in" | Press **Sign in again**. If it happens every week, [your key is an older one](#connect-your-gmails) |
 | "The town's files have changed" | Normal after an update. If you did not update, keep it locked and download a fresh copy |
-| You forgot the town key | Stop Mail Town, move `data/vault.json` away and sign in to your Gmails again |
+| You forgot your own town key | Press **I forgot my town key** |
 
 ## For developers
 
@@ -438,5 +459,6 @@ npm test        # run all tests
 | Several addresses | [Several mailboxes in one town](docs/superpowers/specs/2026-12-26-mailboxes-design.md) |
 | Security | [Several Gmails, hard security](docs/superpowers/specs/2026-12-26-secure-accounts-design.md) |
 | Gmail sign-in only | [Gmail sign-in only](docs/superpowers/specs/2026-12-29-gmail-only-design.md) |
+| Setup in two minutes | [Easy setup](docs/superpowers/specs/2026-12-30-easy-setup-design.md) |
 | Sounds and notices | [Sounds and notices](docs/superpowers/specs/2026-12-26-sounds-and-notices-design.md) |
 | Music | [The town minstrel](docs/superpowers/specs/2026-12-27-minstrel-design.md) |
